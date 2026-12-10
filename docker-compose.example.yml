@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Example: run the Navidrome Wrapped companion service next to Navidrome.
+#
+#   export WRAPPED_TOKEN="$(openssl rand -hex 32)"
+#   docker compose -f docker-compose.example.yml up -d --build
+#
+# Plugin config:  serviceUrl = http://wrapped.local:8787   serviceToken = $WRAPPED_TOKEN
+services:
+  wrapped:
+    build: .
+    restart: unless-stopped
+    environment:
+      TOKEN: ${WRAPPED_TOKEN:?set WRAPPED_TOKEN}          # shared secret; the plugin's serviceToken must match
+      NAVIDROME_URL: http://navidrome:4533                # how THIS container reaches Navidrome (login checks)
+      # SESSION_SECRET: change-me-to-a-long-random-string  # optional: keeps sessions across restarts
+      # TZ: Europe/Berlin                                  # set the same value as the plugin's timeZone
+      # PUBLIC_STATS: "0"                                  # hide usernames/totals from signed-out visitors
+      # TRUST_PROXY: "1"                                   # only behind your own HTTPS reverse proxy
+    volumes:
+      - wrapped-data:/data
+    ports:
+      - "127.0.0.1:8787:8787"     # localhost only; publish on a private/VPN address if needed, never a public one
+    networks:
+      default:
+        aliases: [wrapped.local]  # the plugin posts to http://wrapped.local:8787
+
+  # Put Navidrome on the same compose network (or attach both to an external one), e.g.:
+  # navidrome:
+  #   image: deluan/navidrome:0.65.0
+  #   environment:
+  #     ND_PLUGINS_ENABLED: "true"
+  #   volumes: [./navidrome-data:/data, ./music:/music:ro, ./plugins:/data/plugins]
+
+volumes:
+  wrapped-data:

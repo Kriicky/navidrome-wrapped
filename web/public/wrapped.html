@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 Kriicky -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Navidrome Wrapped — Story</title>
+  <meta name="description" content="Your year in music, from your Navidrome library." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Navidrome Wrapped" />
+  <meta property="og:title" content="My Navidrome Wrapped" />
+  <meta property="og:description" content="Top tracks, artists, albums and listening habits — my year in music." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="My Navidrome Wrapped" />
+  <meta name="twitter:description" content="Top tracks, artists, albums and listening habits — my year in music." />
+  <meta name="theme-color" content="#8f2a12" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/backdrop.css" />
+  <script src="/backdrop.js" defer></script>
+  <link rel="stylesheet" href="/wrapped.css" />
+  <link rel="stylesheet" href="/story.css" />
+  <link rel="stylesheet" href="/story-transitions.css" />
+</head>
+<body>
+
+<!-- Sign-in overlay: shown when there is no valid session for the requested user -->
+<div class="signin-overlay" id="signin-overlay" style="display:none">
+  <div class="signin-card" role="dialog" aria-modal="true" aria-labelledby="signin-title" aria-describedby="signin-sub" tabindex="-1">
+    <div class="signin-title" id="signin-title">Sign in to see your Wrapped</div>
+    <div class="signin-sub" id="signin-sub">Use your Navidrome username and password</div>
+
+    <form id="login-form" class="login-form" method="post" action="/api/login" autocomplete="on">
+      <label class="login-label" for="login-username">Username</label>
+      <input class="login-input" id="login-username" name="username" type="text" autocomplete="username"
+             autocapitalize="none" spellcheck="false" required maxlength="128" />
+      <label class="login-label" for="login-password">Password</label>
+      <input class="login-input" id="login-password" name="password" type="password"
+             autocomplete="current-password" required maxlength="256" />
+      <div class="login-error" id="login-error" role="alert" aria-live="assertive"></div>
+      <button class="btn btn-lg btn-brand login-submit" id="login-submit" type="submit">Sign in</button>
+    </form>
+
+    <!-- Only shown when the service runs with REQUIRE_LOGIN=0 (open reads): plain user picker -->
+    <div id="picker-section" hidden>
+      <div class="signin-sub">Login is turned off on this server. Pick an account:</div>
+      <div class="signin-user-list" id="signin-user-list"></div>
+    </div>
+
+    <div class="signin-footer">
+      <button class="btn btn-ghost btn-sm" id="signin-cancel" type="button">← Back to dashboard</button>
+    </div>
+  </div>
+</div>
+
+<main class="st" id="wrapped-container" data-bg="0" data-auto="false" data-playing="false" aria-roledescription="story">
+
+  <!-- 0 · Cover -->
+  <section class="st-slide is-active" id="slide-0" data-key="cover" data-bg="0" aria-label="Cover">
+    <div class="st-inner st-cover">
+      <div>
+        <div class="st-cover-user" id="cover-user" data-in="fade"></div>
+        <div class="st-cover-year" id="cover-year" data-in style="--d:120"></div>
+        <h1 class="st-cover-title" id="cover-title" data-in style="--d:260">Your year in music</h1>
+        <p class="st-lede" id="cover-lede" data-in style="--d:380">Eleven tracks, one record. Every number here comes from what you actually played.</p>
+        <div class="st-actions" data-in style="--d:520">
+          <button class="st-btn" id="start-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+            <span id="start-label">Drop the needle</span>
+          </button>
+        </div>
+        <p class="st-note" id="st-sound-note" data-in="fade" style="--d:700" hidden></p>
+      </div>
+      <div class="st-record" data-in="scale" style="--d:200" aria-hidden="true">
+        <div class="st-sleeve"><img id="cover-sleeve" alt="" /></div>
+        <div class="st-disc"><div class="st-disc-label"><img id="cover-label" alt="" /></div></div>
+        <!-- Tonearm (story-transitions.css): parked off the disc; swings on and drops when the needle starts -->
+        <svg class="cv-arm" viewBox="0 0 150 100" aria-hidden="true">
+          <circle class="cv-ring" cx="121" cy="33" r="14"/><circle class="cv-ring" cx="121" cy="33" r="14"/>
+          <g class="cv-arm-g">
+            <path class="shadow" d="M148 8 L122 33"/>
+            <path class="tube" d="M148 8 L122 33"/>
+            <path class="tube" d="M148 8 L154 2" style="stroke-width:5"/>
+            <path class="head" d="M117.5 31 L124.5 28 L127 34.5 L121 36.5 Z"/>
+            <circle class="base" cx="148" cy="8" r="6.5"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1 · Time -->
+  <section class="st-slide" id="slide-1" data-key="time" data-bg="1" aria-label="Total listening time">
+    <div class="st-ghost" aria-hidden="true">A1</div>
+    <div class="st-inner">
+      <div class="st-kicker" data-in="fade"><span class="st-trk">A1</span> Time spent listening</div>
+      <div class="st-num" id="stat-total-time" data-in style="--d:100">—</div>
+      <p class="st-lede" id="stat-total-sub" data-in style="--d:300">across all your tracks</p>
+      <div class="st-months" id="st-months" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- 2 · Genres -->
+  <section class="st-slide" id="slide-2" data-key="genres" data-bg="2" aria-label="Top genres">
+    <div class="st-ghost" aria-hidden="true">A2</div>
+    <div class="st-inner st-narrow">
+      <div class="st-kicker" data-in="fade"><span class="st-trk">A2</span> What it sounded like</div>
+      <ul class="st-genres" id="list-top-genres"></ul>
+      <p class="st-lede" id="st-genre-note" data-in="fade" style="--d:1200"></p>
+    </div>
+  </section>
+
+  <!-- 3 · Top artists (countdown) -->
+  <section class="st-slide" id="slide-3" data-key="artists" data-bg="3" aria-label="Top artists">
+    <div class="st-ghost" aria-hidden="true">A3</div>
+    <div class="st-inner st-narrow">
+      <div class="st-kicker" data-in="fade"><span class="st-trk">A3</span> Your top artists</div>
+      <ul class="st-list st-countdown" id="list-top-artists"></ul>
+    </div>
+  </section>
+
+  <!-- 4 · #1 artist spotlight -->
+  <section class="st-slide" id="slide-4" data-key="spotlight" data-bg="4" aria-label="Your number one artist">
+    <div class="st-ghost" aria-hidden="true">A4</div>
+    <div class="st-inner st-spot">
+      <img class="st-spot-art" id="spot-art" alt="" data-in="scale" />
+      <div>
+        <div class="st-kicker" data-in="fade" style="--d:200"><span class="st-trk">A4</span> Number one, all year</div>
+        <h2 class="st-spot-name" id="spot-name" data-in style="--d:350">—</h2>
+        <p class="st-lede" id="spot-lede" data-in style="--d:550"></p>
+        <div class="st-facts" id="spot-facts" data-in style="--d:750"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · Top tracks -->
+  <section class="st-slide" id="slide-5" data-key="tracks" data-bg="5" aria-label="Top tracks">
+    <div class="st-ghost" aria-hidden="true">A5</div>
+    <div class="st-inner st-narrow">
+      <div class="st-kicker" data-in="fade"><span class="st-trk">A5</span> On repeat</div>
+      <ul class="st-list" id="list-top-tracks"></ul>
+    </div>
+  </section>
+
+  <!-- 6 · Top albums -->
+  <section class="st-slide" id="slide-6" data-key="albums" data-bg="6" aria-label="Top albums">
+    <div class="st-ghost" aria-hidden="true">B1</div>
+    <div class="st-inner st-albums">
+      <div class="st-record" data-in="scale" aria-hidden="true">
+        <div class="st-sleeve"><img id="album-sleeve" alt="" /></div>
+        <div class="st-disc"><div class="st-disc-label"><img id="album-label" alt="" /></div></div>
+      </div>
+      <div>
+        <div class="st-kicker" data-in="fade"><span class="st-trk">B1</span> The records you wore out</div>
+        <ul class="st-list" id="list-top-albums"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · Hour of day -->
+  <section class="st-slide" id="slide-7" data-key="clock" data-bg="7" aria-label="When you listen">
+    <div class="st-ghost" aria-hidden="true">B2</div>
+    <div class="st-inner st-clockwrap">
+      <div class="st-clock" id="hour-histogram" data-in="fade" role="img" aria-label="Plays by hour of day"></div>
+      <div>
+        <div class="st-kicker" data-in="fade"><span class="st-trk">B2</span> When you listen</div>
+        <h2 class="st-h" id="peak-hour-title" data-in style="--d:300">—</h2>
+        <p class="st-lede" id="peak-hour-label" data-in style="--d:500">—</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · Streak -->
+  <section class="st-slide" id="slide-8" data-key="streak" data-bg="8" aria-label="Longest streak">
+    <div class="st-ghost" aria-hidden="true">B3</div>
+    <div class="st-inner">
+      <div class="st-kicker" data-in="fade"><span class="st-trk">B3</span> Your longest streak</div>
+      <div class="st-num" id="stat-streak" data-in style="--d:100">—</div>
+      <p class="st-lede" id="stat-streak-sub" data-in style="--d:300">consecutive days of listening</p>
+      <div class="sc" id="sc" hidden></div>
+    </div>
+  </section>
+
+  <!-- 9 · Discovery -->
+  <section class="st-slide" id="slide-9" data-key="discovery" data-bg="9" aria-label="Discovery">
+    <div class="st-ghost" aria-hidden="true">B4</div>
+    <div class="st-inner">
+      <div class="st-kicker" data-in="fade"><span class="st-trk">B4</span> New to you</div>
+      <h2 class="st-h" id="new-artists-title" data-in style="--d:150">—</h2>
+      <p class="st-lede" id="first-play-body" data-in style="--d:350">—</p>
+      <div id="new-artists-body" class="st-lede" hidden></div>
+      <ul class="st-new" id="st-new"></ul>
+    </div>
+  </section>
+
+  <!-- 10 · Liner notes -->
+  <section class="st-slide" id="slide-10" data-key="outro" data-bg="10" aria-label="Liner notes">
+    <div class="st-inner">
+      <div class="st-liner" data-in="scale">
+        <div class="st-liner-head"><h2 id="liner-title">Liner notes</h2><span id="liner-sub"></span></div>
+        <dl id="liner-facts"></dl>
+        <div class="st-persona">
+          <b id="personality-label">—</b>
+          <p id="personality-body">—</p>
+        </div>
+      </div>
+      <div class="st-actions st-outro-actions" data-in style="--d:400">
+        <button class="st-btn" id="restart-btn" type="button">↺ Play it again</button>
+        <button class="st-btn" id="card-btn" type="button">Save image</button>
+        <button class="st-btn ghost" id="card-square-btn" type="button">Square</button>
+        <button class="st-btn ghost" id="share-btn" type="button">Copy link</button>
+        <a class="st-btn ghost" href="/" id="dash-link">Dashboard</a>
+        <button class="st-btn ghost" id="logout-btn" type="button">Sign out</button>
+        <span id="share-status" class="sr-only" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chrome (after the slides in DOM order, so Begin is the first Tab stop) -->
+  <header class="st-top">
+    <div class="st-progress" id="slide-dots" role="tablist" aria-label="Tracks"></div>
+    <div class="st-topbar">
+      <span class="st-brand">Navidrome Wrapped</span>
+      <button class="st-icon" id="pause-btn" type="button" aria-label="Pause" hidden>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="pause-icon" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      </button>
+      <button class="st-icon" id="mute-btn" type="button" aria-label="Mute" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path id="mute-waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <footer class="st-foot">
+    <div class="st-np" id="now-playing" aria-live="polite" hidden>
+      <span class="st-np-disc"><img id="np-art" alt="" /></span>
+      <span class="st-np-text">
+        <span class="st-np-k">Now playing<span class="st-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        <span class="st-np-t" id="np-title"></span>
+      </span>
+    </div>
+    <nav class="st-nav" id="slide-nav" aria-label="Slide navigation">
+      <button class="st-icon" id="prev-btn" type="button" aria-label="Previous track">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+      </button>
+      <button class="st-icon" id="next-btn" type="button" aria-label="Next track">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+    </nav>
+  </footer>
+
+  <div class="st-paused-badge" aria-hidden="true">Paused</div>
+</main>
+
+<script type="module" src="/story.js?v=20261210b"></script>
+</body>
+</html>

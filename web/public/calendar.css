@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Kriicky */
+/* calendar.css — listening calendar: paper cells tinted with the one vermilion accent (no rainbow, no shadows). */
+#calendar-card { --cal-gap: 3px; position: relative; }
+#calendar-card[hidden] { display: none; }
+.cal-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.cal-years { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.cal-years .seg-btn { font-family: var(--font-serif); font-size: 1.05rem; font-variant-numeric: lining-nums; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted-foreground); padding: var(--space-1) 0; cursor: pointer; font-weight: 600; }
+.cal-years .seg-btn.active { color: var(--foreground); border-bottom-color: var(--brand); background: none; box-shadow: none; }
+.cal-scroll { overflow-x: auto; padding-bottom: var(--space-2); margin-top: var(--space-4); }
+.cal-grid { display: grid; grid-template-rows: 1.1rem repeat(7, auto); gap: var(--cal-gap); min-width: 780px; }
+.cal-m, .cal-wd { font-size: 0.72rem; color: var(--muted-foreground); letter-spacing: 0.04em; line-height: 1; align-self: center; white-space: nowrap; }
+.cal-m { grid-row: 1; }
+.cal-wd { padding-right: 6px; }
+.cal-d { all: unset; box-sizing: border-box; aspect-ratio: 1; min-width: 0; border-radius: 2px; cursor: pointer; background: color-mix(in oklab, var(--foreground) 7%, var(--card)); }
+.cal-d[data-l="1"], .cal-k[data-l="1"] { background: color-mix(in oklab, var(--brand) 24%, var(--card)); }
+.cal-d[data-l="2"], .cal-k[data-l="2"] { background: color-mix(in oklab, var(--brand) 48%, var(--card)); }
+.cal-d[data-l="3"], .cal-k[data-l="3"] { background: color-mix(in oklab, var(--brand) 74%, var(--card)); }
+.cal-d[data-l="4"], .cal-k[data-l="4"] { background: var(--brand); }
+.cal-d[data-future] { background: none; outline: 1px dashed var(--border); outline-offset: -1px; cursor: default; }
+.cal-d:hover, .cal-d[aria-pressed="true"] { outline: 2px solid var(--foreground); outline-offset: -1px; }
+.cal-d:focus-visible { outline: 2px solid var(--foreground); outline-offset: 1px; }
+.cal-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; font-size: 0.72rem; color: var(--muted-foreground); margin-top: var(--space-3); }
+.cal-k { width: 12px; height: 12px; border-radius: 2px; background: color-mix(in oklab, var(--foreground) 7%, var(--card)); display: inline-block; }
+.cal-legend span:first-child { margin-right: 4px; } .cal-legend span:last-child { margin-left: 4px; }
+.cal-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--space-4) var(--space-6); margin-top: var(--space-4); }
+.cal-sum > div { border-top: 2px solid var(--rule); padding-top: var(--space-2); }
+.cal-sum .stat-label { display: block; }
+.cal-sum b { display: block; font-family: var(--font-serif); font-size: clamp(1.6rem, 3.4vw, 2.25rem); line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; margin-top: 2px; }
+.cal-sum small { color: var(--muted-foreground); font-size: 0.78rem; }
+.cal-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--foreground); color: var(--background); padding: 6px 9px; border-radius: 2px; font-size: 0.8rem; line-height: 1.35; white-space: nowrap; }
+.cal-tip[hidden] { display: none; }
+.cal-tip b { font-family: var(--font-serif); font-weight: 700; }
+.cal-day { margin-top: var(--space-4); border-top: 2px solid var(--rule); padding-top: var(--space-3); }
+.cal-day[hidden] { display: none; }
+.cal-day h3 { font-family: var(--font-serif); font-size: 1.15rem; margin: 0 0 var(--space-2); }
+.cal-day-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4) var(--space-8); }
+.cal-day ol { margin: 0; padding-left: 1.4rem; font-size: 0.9rem; }
+.cal-day li { padding: 2px 0; } .cal-day li span { color: var(--muted-foreground); }
+.cal-empty { color: var(--muted-foreground); font-size: 0.9rem; }

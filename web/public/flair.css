@@ -1,0 +1,234 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Kriicky */
+/* flair.css — the Wrapped story's flair, carried onto the dashboard and detail views.
+ *
+ * Same identity as theme.css (paper and ink, one vermilion accent, serif numerals, flat colour, rules
+ * instead of shadows, no gradients or glass), with the story's devices: full-bleed poster bands, a record
+ * sleeve with the disc sliding out, numbered "tracks" for sections, staggered reveals as you scroll, charts
+ * that grow in, and play buttons that preview a track from your own library in a docked player.
+ * Loaded after theme.css. Reveal/grow motion only applies once flair.js marks <html class="fx-ready">, so
+ * without JS (or with prefers-reduced-motion) everything is simply visible.
+ */
+
+:root {
+  --fx-band: oklch(0.47 0.17 35);       /* vermilion poster */
+  --fx-ink: oklch(0.19 0.02 60);
+  --fx-cream: oklch(0.97 0.012 85);
+  --fx-cream-dim: oklch(0.97 0.012 85 / 0.72);
+  --fx-cream-rule: oklch(0.97 0.012 85 / 0.32);
+  --fx-gold: oklch(0.88 0.15 75);
+  --fx-ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+/* ── Full-bleed bands (a body-level section, so no 100vw maths and no scrollbar overflow) ── */
+.fx-band {
+  padding-inline: max(var(--space-6), calc((100% - 72rem) / 2 + var(--space-6)));
+  position: relative; isolation: isolate;
+}
+.fx-band[hidden] { display: none; }
+.fx-hero { overflow-x: clip; } /* the disc slides out past the sleeve; never let it widen the page */
+.fx-band::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(0deg, oklch(1 0 0 / 0.035) 0 1px, transparent 1px 7px);
+}
+
+/* ── Hero poster ──────────────────────────────────────────────────────── */
+.fx-hero {
+  background: var(--fx-band); color: var(--fx-cream);
+  padding-top: clamp(2.5rem, 7vh, 5rem); padding-bottom: clamp(2rem, 5vh, 3.5rem);
+  display: grid; gap: clamp(1.5rem, 4vh, 2.75rem);
+}
+.fx-hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; }
+.fx-hero .hero { border: 0; padding: 0; margin: 0; text-align: left; }
+.fx-hero .hero-title { color: var(--fx-cream); font-size: clamp(2.6rem, 7.4vw, 6rem); line-height: 0.95; letter-spacing: -0.045em; max-width: 14ch; }
+.fx-hero .hero-title .text-gradient { color: var(--fx-gold); -webkit-text-fill-color: var(--fx-gold); }
+.fx-hero .hero-sub { color: var(--fx-cream-dim); font-size: clamp(1rem, 1.6vw, 1.2rem); }
+.fx-kicker {
+  display: inline-flex; align-items: center; gap: 0.7rem; margin-bottom: 1.1rem;
+  font-size: 0.74rem; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase;
+  border-top: 2px solid currentColor; padding-top: 0.55rem;
+}
+.fx-trk { font-family: var(--font-serif); letter-spacing: 0.04em; color: var(--fx-gold); text-transform: none; font-size: 0.95rem; }
+.fx-hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.6rem; }
+.fx-hero-actions[hidden] { display: none; }
+
+/* Server totals on the poster: cream rules, serif count-ups. */
+.fx-hero #server-totals { gap: clamp(1rem, 3vw, 2.5rem); }
+.fx-hero #server-totals .card { background: none; border: 0; border-top: 2px solid var(--fx-cream); border-radius: 0; padding: 0.75rem 0 0; color: var(--fx-cream); }
+.fx-hero #server-totals .stat-label { color: var(--fx-cream-dim); }
+.fx-hero #server-totals .stat-value { color: var(--fx-cream); -webkit-text-fill-color: var(--fx-cream); }
+.fx-hero #server-totals .text-muted, .fx-hero #server-totals .stat-note { color: var(--fx-cream-dim); }
+.fx-hero .skeleton { background: oklch(1 0 0 / 0.16); }
+
+/* Buttons */
+.fx-btn {
+  display: inline-flex; align-items: center; gap: 0.55rem; cursor: pointer; text-decoration: none;
+  font: 600 0.98rem/1 var(--font-sans); padding: 0.85rem 1.25rem; border-radius: 2px;
+  border: 2px solid var(--fx-cream); background: var(--fx-cream); color: var(--fx-band);
+  transition: transform 0.12s ease, background-color 0.15s;
+}
+.fx-btn svg { width: 1.05em; height: 1.05em; }
+.fx-btn:hover { transform: translateY(-1px); }
+.fx-btn:active { transform: scale(0.97); }
+.fx-btn.ghost { background: transparent; color: var(--fx-cream); }
+.fx-btn.ghost:hover { background: oklch(1 0 0 / 0.1); }
+.fx-btn:focus-visible, .fx-play:focus-visible, .fx-icon:focus-visible { outline: 3px solid var(--fx-gold); outline-offset: 3px; box-shadow: 0 0 0 6px oklch(0 0 0 / 0.35); }
+
+/* The record: sleeve (your #1 album) + disc sliding out and turning. */
+.fx-record { position: relative; width: min(100%, 22rem); aspect-ratio: 1; justify-self: end; }
+.fx-sleeve { position: absolute; inset: 0 22% 0 0; z-index: 2; background: var(--fx-ink); overflow: hidden; }
+.fx-sleeve img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.6s; }
+.fx-sleeve img.is-loaded { opacity: 1; }
+.fx-sleeve::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14); }
+.fx-sleeve-blank { position: absolute; inset: 0; display: grid; place-items: center; z-index: -1; }
+.fx-sleeve-blank::before { content: "W"; font: 700 clamp(5rem, 11vw, 8rem)/1 var(--font-serif); color: var(--fx-band); letter-spacing: -0.05em; }
+.fx-disc {
+  position: absolute; top: 4%; bottom: 4%; left: 6%; aspect-ratio: 1; z-index: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle, oklch(0.12 0.01 60) 0 3%, transparent 3.5%),
+    repeating-radial-gradient(circle, oklch(0.15 0.01 60) 0 2px, oklch(0.2 0.01 60) 2px 3.5px);
+  
+  animation: fx-slide-out 1.4s var(--fx-ease) 0.4s both, fx-spin 3.2s linear 1.8s infinite;
+}
+.fx-disc-label { position: absolute; inset: 33%; border-radius: 50%; overflow: hidden; background: var(--fx-gold); box-shadow: 0 0 0 3px oklch(0.12 0.01 60); }
+.fx-disc-label img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fx-disc-label img:not([src]) { display: none; }
+.fx-disc-label::after { content: ""; position: absolute; inset: 44%; border-radius: 50%; background: oklch(0.12 0.01 60); }
+html.fx-playing .fx-disc { animation-duration: 1.4s, 1.6s; }
+@keyframes fx-slide-out { from { transform: translateX(0) rotate(0); } to { transform: translateX(38%) rotate(140deg); } }
+@keyframes fx-spin { from { transform: translateX(38%) rotate(140deg); } to { transform: translateX(38%) rotate(500deg); } }
+
+/* ── Section heads: numbered like tracks on a sleeve (B1, B2, …) ─────── */
+#your-stats { counter-reset: fx-trk; }
+#your-stats .card-header .card-title::before, #your-stats > .section-head .card-title::before {
+  counter-increment: fx-trk; content: "B" counter(fx-trk);
+  display: block; margin-bottom: 0.2rem;
+  font: 700 0.85rem/1 var(--font-serif); letter-spacing: 0.06em; color: var(--brand);
+}
+.section-head .card-title, .card-header .card-title { letter-spacing: -0.025em; }
+#your-stats > .section-head .card-title { font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1; }
+
+/* ── Artist of the period: an ink panel with a big portrait and a play button ── */
+.highlights .x-card.x-artist {
+  background: var(--fx-ink); color: var(--fx-cream); border-top: 0;
+  padding: clamp(1.25rem, 3vw, 2rem); position: relative; overflow: hidden;
+}
+.highlights .x-card.x-artist .stat-label, .highlights .x-card.x-artist dt, .highlights .x-card.x-artist small { color: var(--fx-cream-dim); }
+.highlights .x-card.x-artist a { color: var(--fx-cream); }
+.highlights .x-card.x-artist .x-artist-min { color: var(--fx-cream-dim); }
+.highlights .x-card.x-artist .x-artist-min strong { color: var(--fx-gold); -webkit-text-fill-color: var(--fx-gold); }
+.highlights .x-card.x-artist .x-art-lg { width: clamp(7rem, 14vw, 10.5rem); height: clamp(7rem, 14vw, 10.5rem); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--fx-cream-rule); }
+.highlights .x-card.x-artist .x-artist-name { font-size: clamp(2rem, 4.6vw, 3.6rem); line-height: 0.98; letter-spacing: -0.04em; }
+.highlights .x-card.x-artist .x-facts { border-color: var(--fx-cream-rule); }
+.highlights .x-card.x-artist .x-facts > div { border-color: var(--fx-cream-rule); }
+.fx-artist-play { margin-top: 1rem; }
+.fx-artist-play .fx-btn { background: var(--fx-gold); border-color: var(--fx-gold); color: var(--fx-ink); }
+
+/* ── Play buttons over list thumbnails (an overlay layer after the rows, so rows stay plain links) ── */
+.fx-has-plays { position: relative; }
+.fx-plays { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.fx-play {
+  all: unset; box-sizing: border-box; position: absolute; pointer-events: auto; cursor: pointer;
+  display: grid; place-items: center; border-radius: 2px;
+  background: oklch(0.19 0.02 60 / 0.62); color: var(--fx-cream);
+  opacity: 0; transition: opacity 0.15s, background-color 0.15s;
+}
+.fx-play svg { width: 42%; height: 42%; }
+.fx-play:hover { background: var(--brand); }
+.fx-play.is-hot, .fx-play:focus-visible, .fx-play.is-playing { opacity: 1; }
+.fx-play.is-playing { background: var(--brand); }
+@media (hover: none) { .fx-play { opacity: 0.85; background: oklch(0.19 0.02 60 / 0.45); } }
+.fx-play.is-round { border-radius: 50%; }
+.fx-play .fx-eq { display: none; }
+.fx-play.is-playing svg { display: none; }
+.fx-play.is-playing .fx-eq { display: inline-flex; height: 38%; }
+
+/* ── Per-song preview button on detail rows: a flat round ink button in the row's left gutter ── */
+.dv-item.has-play > .dv-row { padding-left: 3.25rem; }
+.fx-rowplay {
+  all: unset; box-sizing: border-box; cursor: pointer; position: absolute; left: var(--space-2); top: 50%; transform: translateY(-50%);
+  width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--foreground); color: var(--foreground); background: transparent;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.fx-rowplay svg { width: 46%; height: 46%; margin-left: 8%; }
+.fx-rowplay:hover { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.fx-rowplay:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.fx-rowplay.is-playing { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.fx-rowplay .fx-eq { display: none; margin: 0; height: 40%; }
+.fx-rowplay .fx-eq i { background: currentColor; }
+.fx-rowplay.is-playing svg { display: none; }
+.fx-rowplay.is-playing .fx-eq { display: inline-flex; }
+
+/* ── Preview dock ─────────────────────────────────────────────────────── */
+.fx-dock {
+  position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 60;
+  transform: translate(-50%, 0); width: min(calc(100vw - 2rem), 34rem);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.5rem 0.85rem;
+  padding: 0.6rem 0.6rem 0.75rem 0.7rem; background: var(--fx-ink); color: var(--fx-cream);
+  border-radius: 3px; box-shadow: 0 24px 50px -20px oklch(0 0 0 / 0.6);
+  animation: fx-dock-in 0.45s var(--fx-ease) both;
+}
+.fx-dock[hidden] { display: none; }
+@keyframes fx-dock-in { from { opacity: 0; transform: translate(-50%, 1.5rem); } to { opacity: 1; transform: translate(-50%, 0); } }
+.fx-dock-disc { width: 2.75rem; height: 2.75rem; border-radius: 50%; position: relative; overflow: hidden; background: oklch(0.15 0.01 60); box-shadow: 0 0 0 1px var(--fx-cream-rule); }
+.fx-dock-disc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fx-dock-disc::after { content: ""; position: absolute; inset: 42%; border-radius: 50%; background: oklch(0.12 0.01 60); }
+html.fx-playing .fx-dock-disc { animation: fx-turn 2.4s linear infinite; }
+@keyframes fx-turn { to { transform: rotate(360deg); } }
+.fx-dock-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.fx-dock-k { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--fx-cream-dim); }
+.fx-dock-t { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-dock > .fx-dock-disc, .fx-dock > .fx-dock-text, .fx-dock > .fx-icon { grid-row: 1; }
+.fx-dock-bar { grid-column: 1 / -1; grid-row: 2; height: 2px; background: var(--fx-cream-rule); position: relative; overflow: hidden; }
+.fx-dock-bar i { position: absolute; inset: 0; background: var(--fx-gold); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.fx-icon { all: unset; box-sizing: border-box; cursor: pointer; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 2px; color: var(--fx-cream); }
+.fx-icon:hover { background: oklch(1 0 0 / 0.12); }
+.fx-icon svg { width: 1.15rem; height: 1.15rem; }
+.fx-eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 0.7rem; margin-left: 0.4rem; }
+.fx-eq i { width: 2px; background: var(--fx-gold); height: 30%; }
+html.fx-playing .fx-eq i { animation: fx-eq 0.9s ease-in-out infinite alternate; }
+.fx-eq i:nth-child(2) { animation-delay: -0.3s !important; }
+.fx-eq i:nth-child(3) { animation-delay: -0.6s !important; }
+@keyframes fx-eq { from { height: 20%; } to { height: 100%; } }
+body.fx-dock-open { padding-bottom: 5.5rem; }
+
+/* ── Detail views: poster header with big art + play ─────────────────── */
+.dv-head.fx-dv-head { position: relative; }
+.fx-dv-play { margin-top: 0.9rem; }
+.fx-dv-play .fx-btn { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.dv-art-lg.fx-hi { image-rendering: auto; }
+
+/* ── Scroll reveal + growing charts (only with flair.js and motion allowed) ── */
+html.fx-ready .fx-r { opacity: 0; transform: translateY(1.1rem); }
+html.fx-ready .fx-r.fx-in { opacity: 1; transform: none; transition: opacity 0.7s var(--fx-ease), transform 0.8s var(--fx-ease); transition-delay: var(--fx-d, 0ms); }
+html.fx-ready .fx-in .hour-bar { animation: fx-grow-y 0.8s var(--fx-ease) both; animation-delay: calc(var(--fx-i, 0) * 28ms + 150ms); transform-origin: bottom; }
+html.fx-ready .fx-in .weekday-bar-fill, html.fx-ready .fx-in .chart-bar, html.fx-ready .fx-in .timeline-bar-fill, html.fx-ready .fx-in .dv-bar {
+  animation: fx-grow-x 0.9s var(--fx-ease) both; animation-delay: calc(var(--fx-i, 0) * 45ms + 150ms); transform-origin: left;
+}
+html.fx-ready .fx-in .dv-bar { animation-name: fx-grow-y; transform-origin: bottom; }
+@keyframes fx-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes fx-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+
+/* ── Small screens ────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .fx-hero { padding-inline: var(--space-4); }
+  .fx-band { padding-inline: var(--space-4); }
+  .fx-hero-grid { grid-template-columns: 1fr; }
+  .fx-record { width: min(64vw, 15rem); justify-self: start; order: -1; }
+  .fx-hero .hero-title { font-size: clamp(2.3rem, 11vw, 3.2rem); }
+  .highlights .x-card.x-artist .x-artist-head { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-disc { animation: none !important; transform: translateX(38%); }
+  .fx-dock, .fx-dock-disc, .fx-eq i { animation: none !important; }
+  html.fx-ready .fx-r { opacity: 1; transform: none; }
+  html.fx-ready .fx-in .hour-bar, html.fx-ready .fx-in .weekday-bar-fill, html.fx-ready .fx-in .chart-bar,
+  html.fx-ready .fx-in .timeline-bar-fill, html.fx-ready .fx-in .dv-bar { animation: none !important; }
+}
+
+/* phone: keep the three hero totals inside the band */
+@media (max-width: 480px) {
+  .fx-hero #server-totals .stat-value { font-size: clamp(1.4rem, 7vw, 1.9rem); overflow-wrap: anywhere; }
+  .fx-hero #server-totals { gap: 0.75rem; }
+}

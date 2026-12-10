@@ -1,0 +1,130 @@
+{
+  "$schema": "https://raw.githubusercontent.com/navidrome/navidrome/refs/heads/master/plugins/manifest-schema.json",
+  "name": "Navidrome Wrapped",
+  "author": "Kriicky",
+  "version": "0.1.0",
+  "description": "Spotify-Wrapped-style year in review and live listening stats, built from Navidrome's own scrobble history.",
+  "website": "https://github.com/Kriicky/navidrome-wrapped",
+  "permissions": {
+    "users": {
+      "reason": "Scrobbler capability requires users; events are only sent to users assigned to this plugin."
+    },
+    "kvstore": {
+      "reason": "Persistent enriched play log + precomputed Wrapped/stats JSON.",
+      "maxSize": "16MB"
+    },
+    "scheduler": {
+      "reason": "Nightly stats/Wrapped rebuild and periodic pruning of old play records."
+    },
+    "artwork": {
+      "reason": "Cover-art URLs for Wrapped story slides."
+    },
+    "scrobbleRetriever": {
+      "reason": "Read Navidrome's native play history for backfill and first/last-play discovery."
+    },
+    "subsonicapi": {
+      "reason": "Resolve track metadata and read play counts (all-time charts) without network round-trips."
+    },
+    "cache": {
+      "reason": "Hot now-playing/session state between playback reports."
+    },
+    "http": {
+      "reason": "POST play events and fetch stats JSON to/from the companion Wrapped service (private-network addresses only; narrowed further by the allowedCIDRs setting).",
+      "requiredHosts": [
+        "127.0.0.1",
+        "localhost",
+        "wrapped.local",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16"
+      ]
+    }
+  },
+  "config": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "serviceUrl": {
+          "type": "string",
+          "title": "Wrapped service URL",
+          "description": "Base URL of the companion web service (e.g. http://127.0.0.1:8787).",
+          "default": "http://127.0.0.1:8787"
+        },
+        "serviceToken": {
+          "type": "string",
+          "title": "Wrapped service token",
+          "description": "Shared secret sent as 'Authorization: Bearer <token>' on every push. Must match the service TOKEN env var. Leave empty only if the service has no TOKEN.",
+          "default": ""
+        },
+        "allowedCIDRs": {
+          "type": "string",
+          "title": "Allowed service networks (CIDR)",
+          "description": "Comma-separated CIDR ranges the service URL may point at when it is an IP address (e.g. your Docker network, 172.20.0.0/16). Can only narrow the ranges listed in the plugin manifest (RFC 1918 private ranges). Empty = 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16.",
+          "default": "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+        },
+        "pushEvents": {
+          "type": "boolean",
+          "title": "Push play events to the service",
+          "default": true
+        },
+        "retainDays": {
+          "type": "integer",
+          "title": "Keep play records for N days",
+          "default": 730,
+          "minimum": 30
+        },
+        "statsCron": {
+          "type": "string",
+          "title": "Stats rebuild cron",
+          "default": "17 4 * * *"
+        },
+        "timeZone": {
+          "type": "string",
+          "title": "Time zone",
+          "description": "IANA time zone for years, months, weeks, days and hours (e.g. America/New_York). Empty = UTC. Set the companion service's TZ to the same zone.",
+          "default": ""
+        }
+      }
+    },
+    "uiSchema": {
+      "type": "VerticalLayout",
+      "elements": [
+        {
+          "type": "Control",
+          "scope": "#/properties/serviceUrl"
+        },
+        {
+          "type": "Control",
+          "scope": "#/properties/serviceToken",
+          "options": {
+            "format": "password"
+          }
+        },
+        {
+          "type": "Control",
+          "scope": "#/properties/allowedCIDRs"
+        },
+        {
+          "type": "Control",
+          "scope": "#/properties/pushEvents",
+          "options": {
+            "widget": "checkbox"
+          }
+        },
+        {
+          "type": "Control",
+          "scope": "#/properties/retainDays"
+        },
+        {
+          "type": "Control",
+          "scope": "#/properties/statsCron"
+        },
+        {
+          "type": "Control",
+          "scope": "#/properties/timeZone"
+        }
+      ]
+    }
+  },
+  "license": "GPL-3.0-or-later"
+}

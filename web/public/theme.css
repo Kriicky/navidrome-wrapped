@@ -1,0 +1,390 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Kriicky */
+/* theme.css — the visual identity layer (loaded after styles.css, and kept after detail.css).
+ *
+ * Direction: a record-sleeve / liner-notes look. Warm paper and ink, ONE accent (vermilion),
+ * a serif display face for numerals and titles with a system sans for UI, flat surfaces separated
+ * by rules instead of shadows, ranked lists that read like a chart. System fonts only (the CSP
+ * allows no CDN); no gradients, glow or glass. Honours prefers-reduced-motion.
+ */
+
+:root {
+  --background: oklch(0.962 0.014 85);        /* paper */
+  --foreground: oklch(0.2 0.02 60);           /* ink */
+  --card: oklch(0.985 0.008 85);
+  --card-foreground: oklch(0.2 0.02 60);
+  --primary: oklch(0.2 0.02 60);
+  --primary-foreground: oklch(0.97 0.01 85);
+  --secondary: oklch(0.935 0.016 85);
+  --secondary-foreground: oklch(0.2 0.02 60);
+  --muted: oklch(0.935 0.016 85);
+  --muted-foreground: oklch(0.44 0.02 60);    /* >= 7:1 on paper */
+  --accent: oklch(0.92 0.02 85);
+  --accent-foreground: oklch(0.2 0.02 60);
+  --border: oklch(0.86 0.02 80);
+  --input: oklch(0.86 0.02 80);
+  --ring: oklch(0.5 0.19 35);
+  --rule: oklch(0.2 0.02 60);                 /* heavy rules */
+  --destructive: oklch(0.5 0.2 27);
+
+  --brand: oklch(0.52 0.19 35);               /* vermilion; text on paper 5.4:1 */
+  --brand-2: var(--brand);
+  --peak: var(--brand);
+  --on-brand: oklch(0.99 0.005 85);
+  --brand-gradient: linear-gradient(var(--brand), var(--brand));
+  --bar-gradient: linear-gradient(var(--ink-bar), var(--ink-bar));
+  --bar-gradient-x: var(--bar-gradient);
+  --peak-gradient: linear-gradient(var(--brand), var(--brand));
+  --ink-bar: oklch(0.2 0.02 60);
+  --glow: transparent;
+  --radius: 0.25rem;
+  --shadow-card: none;
+  --shadow-lg: 0 12px 30px -12px oklch(0.2 0.02 60 / 0.35);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Roboto, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Source Serif 4", Charter, Georgia, serif;
+
+  /* Story backdrops: flat colour, no gradients. Ink-tinted, with the accent on the opening and closing slides. */
+  --slide-1: oklch(0.47 0.17 35);
+  --slide-2: oklch(0.2 0.02 60);
+  --slide-3: oklch(0.25 0.035 250);
+  --slide-4: oklch(0.24 0.04 165);
+  --slide-5: oklch(0.34 0.1 30);
+  --slide-6: oklch(0.23 0.03 60);
+  --slide-7: oklch(0.22 0.04 300);
+  --slide-8: oklch(0.3 0.06 75);
+  --slide-9: oklch(0.25 0.035 205);
+  --slide-10: oklch(0.47 0.17 35);
+  --on-slide-peak: oklch(0.88 0.15 75);
+}
+
+:root:not(.light), .dark {
+  --background: oklch(0.165 0.012 60);
+  --foreground: oklch(0.955 0.015 85);
+  --card: oklch(0.2 0.013 60);
+  --card-foreground: oklch(0.955 0.015 85);
+  --primary: oklch(0.955 0.015 85);
+  --primary-foreground: oklch(0.18 0.012 60);
+  --secondary: oklch(0.25 0.014 60);
+  --secondary-foreground: oklch(0.955 0.015 85);
+  --muted: oklch(0.25 0.014 60);
+  --muted-foreground: oklch(0.74 0.02 75);    /* >= 7:1 on the dark card */
+  --accent: oklch(0.29 0.016 60);
+  --accent-foreground: oklch(0.955 0.015 85);
+  --border: oklch(0.32 0.014 60);
+  --input: oklch(0.32 0.014 60);
+  --ring: oklch(0.76 0.16 45);
+  --rule: oklch(0.955 0.015 85);
+  --destructive: oklch(0.76 0.17 25);
+  --brand: oklch(0.74 0.16 45);
+  --on-brand: oklch(0.17 0.012 60);
+  --ink-bar: oklch(0.72 0.03 80);
+  --glow: transparent;
+  --shadow-card: none;
+  --shadow-lg: 0 12px 30px -12px oklch(0 0 0 / 0.7);
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+html { font-family: var(--font-sans); }
+body { background: var(--background); background-image: none; }
+body::before, body::after { display: none; }
+.text-gradient { background: none; -webkit-text-fill-color: currentColor; color: var(--brand); font-style: italic; }
+h1, h2, .card-title, .brand-name { font-family: var(--font-serif); letter-spacing: -0.01em; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+/* ── Header ───────────────────────────────────────────────────────────────── */
+.dashboard-header { background: var(--background); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 2px solid var(--rule); }
+.brand-mark { background: var(--brand); color: var(--on-brand); box-shadow: none; border-radius: 50%; }
+.brand-name { font-weight: 700; font-size: 1.125rem; }
+.theme-toggle { background: transparent; border: 1px solid var(--border); border-radius: 2px; color: var(--foreground); }
+.theme-toggle:hover { border-color: var(--foreground); }
+
+/* ── Hero: left-aligned masthead with a heavy rule ───────────────────────── */
+.hero { text-align: left; padding-block: var(--space-12) var(--space-6); border-bottom: 1px solid var(--border); margin-bottom: var(--space-8); }
+.hero-title { font-family: var(--font-serif); font-weight: 700; font-size: clamp(2.5rem, 7.5vw, 5.25rem); line-height: 0.98; letter-spacing: -0.035em; max-width: 14ch; text-wrap: balance; }
+.hero-sub { font-size: var(--text-base); color: var(--muted-foreground); max-width: 34rem; margin-top: var(--space-4); }
+
+/* ── Surfaces: flat, ruled, no hairline gradients ────────────────────────── */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 3px; box-shadow: none; }
+.card::before { display: none; }
+.card:hover { transform: none; box-shadow: none; border-color: var(--border); }
+.card-header { border-bottom: 2px solid var(--rule); }
+.card-title { font-size: 1.375rem; font-weight: 700; }
+.card-description { color: var(--muted-foreground); }
+.section-head { border-bottom: 2px solid var(--rule); }
+.section-head .card-title { font-size: 1.75rem; }
+
+/* Stat cards: big serif numerals under a small-caps label, heavy top rule (a ledger, not tiles) */
+.stats-grid .card { border-width: 2px 0 0; border-color: var(--rule); background: transparent; border-radius: 0; padding: var(--space-4) 0 var(--space-2); }
+.stats-grid { gap: var(--space-6) var(--space-8); }
+.stat-label { font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-foreground); font-weight: 600; }
+.stat-value, #server-totals .stat-value, .stats-grid .stat-value { font-family: var(--font-serif); font-weight: 700; font-size: clamp(2.5rem, 5.4vw, 4rem); line-height: 1; letter-spacing: -0.03em; background: none; -webkit-text-fill-color: currentColor; color: var(--foreground); font-variant-numeric: lining-nums tabular-nums; margin-top: var(--space-2); }
+#card-first .stat-value, .stats-grid .stat-value-sm { font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.2; letter-spacing: -0.01em; }
+.stats-grid-totals .card:first-child .stat-value { color: var(--brand); }
+
+/* ── Buttons ──────────────────────────────────────────────────────────────── */
+.btn { border-radius: 2px; box-shadow: none; }
+.btn-primary { background: var(--brand); color: var(--on-brand); border-color: var(--brand); box-shadow: none; }
+.btn-primary:hover { filter: none; opacity: 1; background: color-mix(in oklab, var(--brand) 88%, var(--foreground)); box-shadow: none; }
+.btn-secondary, .btn-ghost { border-color: var(--border); }
+.btn-ghost:hover, .btn-secondary:hover { border-color: var(--foreground); background: transparent; color: var(--foreground); }
+.btn-ghost { border-color: transparent; }
+.btn-ghost:hover { border-color: var(--border); }
+
+/* Segmented / filter controls: underlined tabs, not pills */
+.filter-bar, .sort-toggle { background: none; border: 0; border-radius: 0; padding: 0; gap: var(--space-5); box-shadow: none; }
+.filter-bar { border-bottom: 1px solid var(--border); }
+.filter-btn, .seg-btn { border-radius: 0; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted-foreground); box-shadow: none; padding: var(--space-2) 0; font-weight: 600; }
+.filter-btn:hover, .seg-btn:hover { color: var(--foreground); background: none; }
+.filter-btn.active, .seg-btn.active { background: none; color: var(--foreground); border-bottom-color: var(--brand); box-shadow: none; }
+.select { border-radius: 2px; background-color: var(--card); border: 1px solid var(--border); }
+
+/* ── User cards ───────────────────────────────────────────────────────────── */
+.user-card { background: var(--card); }
+.user-card-active { box-shadow: none; border: 1px solid var(--rule); outline: 2px solid var(--brand); outline-offset: -3px; }
+.user-card-active::before { display: none; }
+.avatar, .user-avatar { background: var(--foreground); color: var(--background); box-shadow: none; }
+
+/* ── Ranked lists: a chart with big serif rank numerals ──────────────────── */
+.rank { font-family: var(--font-serif); font-weight: 700; font-size: 1.25rem; color: var(--muted-foreground); min-width: 1.6rem; display: inline-block; font-variant-numeric: lining-nums tabular-nums; }
+.x-row:first-child .rank { color: var(--brand); }
+a.list-row.x-row, .x-row { padding: var(--space-3) 0; margin-inline: 0; border-radius: 0; border-top: 1px solid var(--border); }
+a.list-row.x-row:hover { background: color-mix(in oklab, var(--brand) 7%, transparent); }
+#top-artists-list, #top-albums-list, #top-tracks-list { gap: 0; }
+a.list-row.x-row.has-art, .x-row.has-art { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+.x-art, .x-art-sm { width: 2.75rem; height: 2.75rem; border-radius: 2px; box-shadow: 0 0 0 1px var(--border); }
+.x-art-hero { width: 6rem; height: 6rem; border-radius: 2px; box-shadow: 0 6px 18px -8px oklch(0 0 0 / 0.5); }
+.x-name { font-size: var(--text-base); font-weight: 600; display: inline-flex; align-items: baseline; gap: var(--space-2); }
+.x-bar, .chart-bar-track { height: 3px; border-radius: 0; background: var(--border); }
+.chart-bar { border-radius: 0; background: var(--ink-bar); box-shadow: none; }
+a.list-row.x-hero, .x-hero { background: none; border-radius: 0; border-top: 0; border-bottom: 1px solid var(--border); padding: 0 0 var(--space-4); align-items: end; }
+.x-hero-name { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.6vw, 2.125rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+.x-hero-kicker { color: var(--brand); font-weight: 700; letter-spacing: 0.12em; }
+.x-hero-kicker .rank { font-size: inherit; color: inherit; min-width: 0; font-family: inherit; }
+.x-big { font-family: var(--font-serif); background: none; -webkit-text-fill-color: currentColor; color: var(--brand); font-weight: 700; letter-spacing: -0.03em; }
+@media (min-width: 64rem) { .x-hero { grid-template-columns: auto 1fr; } .x-hero-num { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; align-items: baseline; gap: var(--space-2); } }
+
+/* Asymmetric rhythm: artists get the wide column, albums + tracks share the rest */
+@media (min-width: 64rem) {
+  .grid-lists { grid-template-columns: 1.25fr 1fr 1fr; gap: var(--space-8); }
+  .grid-lists > .card { background: none; border: 0; padding: 0; }
+  .grid-lists > .card > .card-header { margin-bottom: var(--space-2); }
+}
+.grid-lists > .card-wide { padding-top: var(--space-6); }
+
+/* Highlights: pull-quote layout instead of three equal tiles */
+.highlights .x-card { background: none; border: 0; border-top: 2px solid var(--rule); border-radius: 0; padding: var(--space-4) 0 0; }
+.x-artist-name, .x-obs-title { font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.02em; }
+.x-artist-name { font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.05; }
+.x-artist-min strong, .x-obs-num strong { font-family: var(--font-serif); background: none; -webkit-text-fill-color: currentColor; color: var(--brand); }
+.x-link { color: inherit; text-decoration-color: var(--brand); text-underline-offset: 3px; }
+.x-art-lg { width: 7rem; height: 7rem; border-radius: 2px; }
+
+/* ── Charts: ink bars, accent only for the peak ──────────────────────────── */
+.hour-bar, .weekday-bar-fill, .timeline-bar-fill, .chart-bar { background: var(--ink-bar); border-radius: 0; box-shadow: none; }
+.hour-bar.peak, .weekday-row.peak .weekday-bar-fill, .timeline-bar-fill.peak { background: var(--brand); box-shadow: none; }
+.weekday-row.peak, .peak-label { color: var(--brand); }
+.peak-label, .hour-peak-label { background: var(--brand); color: var(--on-brand); border-radius: 2px; }
+
+.badge { border-radius: 2px; background: none; border-color: var(--foreground); }
+.skeleton { border-radius: 2px; }
+.empty-banner { border-style: dashed; }
+
+/* ── Sign-in (dashboard card + Wrapped overlay) ──────────────────────────── */
+.dash-login { border-top: 2px solid var(--rule); max-width: 30rem; }
+.input { border-radius: 2px; background: var(--card); border: 1px solid var(--foreground); }
+.input:focus-visible, .login-input:focus-visible { outline: 3px solid var(--ring); outline-offset: 1px; }
+.dash-login-error, .login-error { font-weight: 600; }
+.dash-login-error:empty, .login-error:empty { min-height: 0; }
+
+/* ── Detail views ─────────────────────────────────────────────────────────── */
+.dv-back { font-weight: 600; }
+.dv-head { align-items: flex-end; gap: var(--space-6); padding-bottom: var(--space-5); border-bottom: 2px solid var(--rule); }
+.dv-kicker { color: var(--brand); font-weight: 700; letter-spacing: 0.14em; }
+.dv-title { font-family: var(--font-serif); font-weight: 700; font-size: clamp(2rem, 5.6vw, 4.25rem); line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+.dv-art { border-radius: 2px; box-shadow: 0 0 0 1px var(--border); }
+.dv-art-lg { width: clamp(6rem, 16vw, 11rem); height: clamp(6rem, 16vw, 11rem); border-radius: 2px; box-shadow: 0 14px 30px -14px oklch(0 0 0 / 0.55); }
+.dv-art-round { border-radius: 50%; }
+.dv-stats .card { border-width: 2px 0 0; border-color: var(--rule); background: none; border-radius: 0; padding: var(--space-3) 0 0; }
+.dv-stats .stat-value, .dv-stats .stats-grid .stat-value { font-size: clamp(1.75rem, 3.6vw, 2.75rem); }
+.dv-card { background: none; border: 0; padding: 0; border-top: 2px solid var(--rule); border-radius: 0; padding-top: var(--space-3); }
+.dv-row { border-radius: 0; padding-inline: 0; }
+.dv-row:hover { background: color-mix(in oklab, var(--brand) 7%, transparent); }
+.dv-row-title { font-weight: 600; }
+.dv-bars { gap: 2px; }
+.dv-bar { background: var(--ink-bar); opacity: 1; border-radius: 0; }
+.dv-bar.peak { background: var(--brand); }
+.dv-bar-col { max-width: 5rem; }
+.dv-bars { justify-content: flex-start; }
+.dv-signin { border-top: 2px solid var(--rule); }
+
+/* ── Wrapped story: flat colour, big type, ruled lists ───────────────────── */
+.slide-bg::after { display: none; }
+.slide-bg::before { content: ""; position: absolute; inset: 0; width: auto; height: auto; border-radius: 0; filter: none; opacity: 1; animation: none; background: repeating-linear-gradient(0deg, oklch(1 0 0 / 0.04) 0 1px, transparent 1px 7px); }
+.slide-eyebrow { font-family: var(--font-sans); letter-spacing: 0.22em; opacity: 0.85; border-top: 2px solid currentColor; padding-top: var(--space-3); display: inline-block; }
+.slide-title, .slide-stat, .slide-text h1, .slide-text h2 { font-family: var(--font-serif); letter-spacing: -0.04em; text-shadow: none; }
+.slide-stat { background: none; -webkit-text-fill-color: currentColor; color: var(--on-slide); filter: none; font-weight: 700; }
+.slide-list-item, .personality-card, .slide-hero { background: none; border: 0; border-top: 1px solid oklch(1 0 0 / 0.32); border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.slide-list-item:hover, .slide-hero:hover, .slide-hero:focus-within { background: oklch(1 0 0 / 0.08); transform: none; }
+.slide-list-item:first-child, .slide-hero { background: none; border-top: 2px solid var(--on-slide); }
+.slide-list-item:first-child .slide-rank { color: var(--on-slide-peak); }
+.slide-rank { font-family: var(--font-serif); font-weight: 700; }
+.slide-hero-name { font-family: var(--font-serif); letter-spacing: -0.03em; }
+.slide .hour-bar { background: oklch(1 0 0 / 0.6); border-radius: 0; }
+.slide .hour-bar.peak { background: var(--on-slide-peak); box-shadow: none; }
+.vinyl { box-shadow: 0 20px 40px -12px oklch(0 0 0 / 0.55); background:
+    radial-gradient(circle, var(--on-slide) 0 14%, oklch(0.12 0.02 60) 15% 17%, transparent 18%),
+    repeating-radial-gradient(circle, oklch(0.16 0.01 60) 0 2px, oklch(0.22 0.01 60) 2px 4px); }
+.slide-nav { background: oklch(0 0 0 / 0.55); backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 2px; box-shadow: none; }
+.btn-glass, .btn-brand { background: var(--on-slide); color: oklch(0.2 0.02 60); border: 0; border-radius: 2px; backdrop-filter: none; box-shadow: none; }
+.btn-glass:hover, .btn-brand:hover { background: oklch(1 0 0); filter: none; }
+.signin-overlay { background: var(--slide-1); }
+.signin-overlay::before { display: none; }
+.signin-card { background: oklch(0.2 0.02 60); border: 0; border-top: 4px solid var(--on-slide); border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 30px 60px -20px oklch(0 0 0 / 0.6); }
+.signin-title { font-family: var(--font-serif); }
+.signin-user-btn { border-radius: 2px; }
+.signin-user-btn:hover { background: var(--on-slide); color: oklch(0.2 0.02 60); }
+.login-input { border-radius: 2px; }
+.login-input:focus-visible { outline-color: var(--on-slide); }
+.login-error { color: oklch(0.85 0.15 40); }
+
+/* ── Motion: one purposeful entrance; nothing loops ─────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 40rem) {
+  .hero { padding-block: var(--space-8) var(--space-5); }
+  .dv-head { align-items: flex-start; flex-direction: column; gap: var(--space-4); }
+  .dv-art-lg { width: 5.5rem; height: 5.5rem; }
+  .dv-title { font-size: clamp(1.75rem, 9vw, 2.5rem); }
+  .stats-grid .card .stat-value { font-size: 2.5rem; }
+  .x-art-hero { width: 4.5rem; height: 4.5rem; }
+}
+
+.timeline-bar-label { color: var(--on-brand); }
+.timeline-bar-track { border-radius: 0; height: 18px; }
+.timeline-bar-fill { border-radius: 0; }
+
+/* ── Round-3 fixes ────────────────────────────────────────────────────────── */
+.badge-you { background: var(--brand); color: var(--on-brand); border-color: var(--brand); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--text-2xs); }
+.detail-view:focus, .detail-view:focus-visible { outline: none; }
+.dv-head-text { grid-template-columns: minmax(0, 1fr); }
+.dv-title, .dv-sublink { overflow-wrap: anywhere; }
+.x-hero-num { display: flex; justify-items: normal; justify-content: flex-start; align-items: baseline; gap: var(--space-2); }
+@media (min-width: 64rem) { #stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 40.01rem) and (max-width: 63.99rem) { #stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { #stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); } #stats-grid .stat-value { font-size: 2rem; } }
+.grid-charts .card, #timeline-card, #new-artists-card { background: none; border: 0; border-radius: 0; padding: 0; }
+.grid-charts .card > .card-header, #timeline-card > .card-header, #new-artists-card > .card-header { border-top: 0; }
+.grid-charts { gap: var(--space-8); }
+.hero-title .text-gradient { display: block; }
+@media (max-width: 40rem) { .stats-grid-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); } .stats-grid-totals .stat-value { font-size: 1.75rem; } }
+.user-card { padding: var(--space-4) var(--space-5); border: 0; border-top: 2px solid var(--rule); border-radius: 0; background: none; }
+.user-card-active { border: 0; border-top: 2px solid var(--brand); outline: 0; background: color-mix(in oklab, var(--brand) 8%, transparent); }
+.brand-name, .theme-toggle { white-space: nowrap; }
+@media (max-width: 30rem) { .brand-name { font-size: 0.9375rem; } .theme-toggle { padding-inline: var(--space-2); } }
+.grid-lists > .card { background: none; border: 0; padding: 0; border-radius: 0; }
+.grid-lists > .card > .card-header { margin-bottom: var(--space-2); }
+.stats-grid .card, .stats-grid-totals .card { display: block; text-align: left; }
+.stats-grid .card .stat-value { text-align: left; }
+@media (max-width: 40rem) { .stats-grid-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dv-sort { display: flex; gap: var(--space-4); }
+.dv-stats .stat-value { font-size: clamp(1.5rem, 2.6vw, 2.25rem); }
+.dv-stats .stat-value small, .dv-stats .stat-unit { font-size: 0.5em; }
+@media (max-width: 30rem) {
+  .dashboard-header { gap: var(--space-2); }
+  .dashboard-header > div { min-width: 0; }
+  .brand-name { font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; }
+  .dashboard-header .btn-sm { padding-inline: var(--space-2); }
+  .theme-toggle { font-size: 0; padding: 0 var(--space-2); }
+  .theme-toggle::before { content: "◐"; font-size: var(--text-base); }
+}
+button:focus-visible, .btn:focus-visible, .filter-btn:focus-visible, .seg-btn:focus-visible, .theme-toggle:focus-visible, .slide-arrow:focus-visible, .slide-dot:focus-visible, .signin-user-btn:focus-visible { box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 35%, transparent); }
+.badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+#new-artists-list > div { flex-wrap: wrap; row-gap: var(--space-1); min-width: 0; }
+
+/* ── Round 5 ─────────────────────────────────────────────────────────────── */
+
+/* Stat ledger: the date of the first play sits under its title, not inside it */
+.stat-note { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--muted-foreground); }
+#card-first .stat-value-sm { font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+@media (max-width: 40rem) {
+  /* A real 2x2: Total plays | Listening time, then Longest streak | First play */
+  #stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-5); }
+  #stats-grid .card { padding: var(--space-3) 0 0; }
+  #stats-grid .stat-label { display: block; }
+  #stats-grid .stat-value { font-size: 2.125rem; margin-top: var(--space-2); }
+  #stats-grid #card-first .stat-value { font-size: 1.1875rem; line-height: 1.2; letter-spacing: -0.01em; min-height: 2.375rem; display: flex; align-items: flex-end; }
+  .stats-grid-totals .stat-label { font-size: var(--text-2xs); letter-spacing: 0.1em; }
+  .stats-grid-totals .card { padding: var(--space-3) 0 0; }
+}
+
+/* Comparison: accent for up, quiet for down, a drawn triangle instead of a glyph */
+.x-deltas { gap: var(--space-5); }
+.x-delta { gap: var(--space-1); }
+.x-delta-k { font-size: var(--text-xs); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: var(--muted-foreground); }
+.x-delta strong { font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.02em; font-size: clamp(1.75rem, 4vw, 2.25rem); display: inline-flex; align-items: baseline; gap: 0.3em; }
+.x-delta.up strong { color: var(--brand); }
+.x-delta.down strong, .x-delta.flat strong { color: var(--muted-foreground); }
+.x-arrow { display: inline-block; width: 0.5em; height: 0.5em; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); flex: none; align-self: center; }
+.x-delta.down .x-arrow { transform: rotate(180deg); }
+.x-delta.flat strong { font-weight: 600; }
+
+/* Timeline: quiet months recede */
+.timeline-value { font-size: var(--text-xs); min-width: 3.25rem; text-align: right; color: var(--muted-foreground); }
+.timeline-month.is-empty .timeline-label, .timeline-month.is-empty .timeline-value { opacity: 0.55; }
+.timeline-month.is-empty .timeline-bar-track { background: none; border-bottom: 1px dotted var(--border); height: 9px; }
+.timeline-month { padding: 2px 0; }
+@media (max-width: 40rem) { .timeline-month { padding: 0; } }
+
+/* Hour + day column charts: a baseline rule, axis ticks, a peak label that never leaves the card */
+.hour-histogram { border-bottom: 1px solid var(--rule); padding-bottom: 0; height: 9.5rem; }
+.hour-col { align-self: stretch; position: relative; }
+.hour-axis { position: absolute; top: 100%; margin-top: 4px; left: 50%; transform: translateX(-50%); white-space: nowrap; line-height: 1; font-variant-numeric: tabular-nums; }
+.hour-col:has(.hour-axis:empty) .hour-axis { display: none; }
+#hour-histogram, .day-histogram { margin-bottom: 1.5rem; }
+.hour-bar { transition: background-color 0.12s; }
+.hour-col:hover .hour-bar:not(.peak) { background: var(--foreground); filter: none; }
+.hour-bar.is-zero { height: 0 !important; }
+.hour-bar.peak::after { border-radius: 2px; padding: 2px 6px; font-size: 0.6875rem; line-height: 1.2; background: var(--brand); color: var(--on-brand); letter-spacing: 0.02em; }
+.hour-col:nth-child(-n+3) .hour-bar.peak::after { left: 0; transform: none; }
+.hour-col:nth-last-child(-n+3) .hour-bar.peak::after { left: auto; right: 0; transform: none; }
+.day-histogram { gap: 2px; }
+.day-histogram .hour-bar.peak::after { content: none; }
+
+/* Weekday + list rows: a visible hover and press state, restrained */
+.weekday-row { transition: background-color 0.12s; }
+.weekday-row:hover { background: color-mix(in oklab, var(--brand) 7%, transparent); }
+a.list-row:active, a.list-row.x-row:active, .dv-row:active { background: color-mix(in oklab, var(--brand) 13%, transparent); }
+a.list-row:focus-visible, .dv-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.x-row .dv-chevron { transition: transform 0.12s; }
+a.list-row.x-row:hover .dv-chevron { transform: translateX(3px); color: var(--brand); }
+.hour-col .hour-bar { flex: none; }   /* the base rule's flex:1 made every column bar fill the full height */
+.hour-bar.is-zero { min-height: 0; }
+.weekday-label { opacity: 1; }
+
+/* (The story's closing-slide buttons are styled in story.css.) */
+.slide-actions { gap: var(--space-3); }
+
+/* Print / save as PDF: the numbers on paper, without controls, animation or the dark theme */
+@media print {
+  :root, :root:not(.light), .dark { --background: #fff; --foreground: #1a1612; --card: #fff; --muted-foreground: #4a443c; --border: #cfc8bc; --rule: #1a1612; --ink-bar: #1a1612; --brand: #b32d0a; }
+  html, body { background: #fff !important; color: #1a1612; }
+  .dashboard-header, #period-controls, #filter-bar, .sort-bar, .export-section, #dash-signin, #user-grid, #theme-toggle, .slide-nav, .skip-link { display: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .hour-bar, .weekday-bar-fill, .timeline-bar-fill, .chart-bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .stats-grid .card, .x-row, .timeline-month, .weekday-row, .highlights .x-card { break-inside: avoid; }
+  .hero { padding-block: 0 1rem; }
+  a { color: inherit; text-decoration: none; }
+  .dv-chevron { display: none; }
+}
+
+/* Real-data fixes: ellipsis inside the inline-flex name, stat values that never wrap, the genre coverage note */
+.x-name { max-width: 100%; }
+.x-name .rank { flex: none; }
+.x-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats-grid .stat-value, #server-totals .stat-value { white-space: nowrap; }
+#card-first .stat-value, .stats-grid .stat-value-sm, .dv-stats .stat-value { white-space: normal; overflow-wrap: anywhere; } /* free text (a song title) still wraps */
+.stats-grid:not(.stats-grid-totals) .stat-value { font-size: clamp(2rem, 3.3vw, 3.5rem); }
+.x-note { font-size: var(--text-xs); color: var(--muted-foreground); margin: 0 0 var(--space-3); }
+@media (max-width: 40rem) { #server-totals .stat-value, .stats-grid-totals .stat-value { font-size: 1.5rem; } }

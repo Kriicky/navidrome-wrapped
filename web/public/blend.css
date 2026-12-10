@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Kriicky */
+/* blend.css — the Blend page (linked by blend.js before theme.css). Two voices: A = ink, B = the one accent. */
+.bl-head { display: grid; gap: var(--space-2); border-top: 3px solid var(--rule); padding-top: var(--space-4); }
+.bl-names { overflow-wrap: anywhere; max-width: 22ch; }
+.bl-amp { font-style: italic; font-weight: 400; color: var(--muted-foreground); }
+.bl-nb { color: var(--brand); }
+.dv-periods a.filter-btn { text-decoration: none; }
+.bl-score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-6); align-items: end; border-bottom: 1px solid var(--rule); padding-bottom: var(--space-5); }
+.bl-big { font-family: var(--font-serif); font-weight: 700; font-size: clamp(5rem, 16vw, 10rem); line-height: 0.85; letter-spacing: -0.05em; color: var(--foreground); font-variant-numeric: lining-nums tabular-nums; }
+.bl-big small { font-size: 0.2em; letter-spacing: 0; font-weight: 400; color: var(--muted-foreground); margin-left: 0.15em; }
+.bl-verdict { font-family: var(--font-serif); font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.bl-quiet { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--muted-foreground); max-width: 60ch; }
+.bl-formula { font-size: var(--text-xs); }
+.bl-num { font-family: var(--font-serif); color: var(--foreground); font-size: 1.1em; }
+.bl-key { display: flex; gap: var(--space-5); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground); }
+.bl-key span::before { content: ""; display: inline-block; width: 1.4rem; height: 4px; margin-right: 0.5rem; vertical-align: middle; background: var(--foreground); }
+.bl-key .b::before { background: var(--brand); }
+.bl-row .rank { min-width: 1.4rem; }
+.bl-meter { display: grid; gap: 3px; width: clamp(4rem, 18vw, 9rem); flex: none; }
+.bl-bar { display: block; height: 4px; background: var(--muted); }
+.bl-bar i { display: block; height: 100%; background: var(--foreground); }
+.bl-bar.b i { background: var(--brand); }
+.bl-noart { display: grid; place-items: center; font-family: var(--font-serif); font-weight: 700; color: var(--muted-foreground); border: 1px solid var(--border); }
+.bl-genres { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.bl-genres li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border); min-width: 0; }
+.bl-genres a { color: inherit; overflow-wrap: anywhere; }
+.bl-genres span { color: var(--muted-foreground); font-size: var(--text-xs); white-space: nowrap; }
+@media (max-width: 40rem) {
+  .bl-score { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .bl-meter { width: 3.5rem; }
+}

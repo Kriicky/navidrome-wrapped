@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Kriicky */
+/* backdrop.css — optional composed layers between the paper and the content (see backdrop.js).
+   On by default (cut paper); ?backdrop=off opts out (nothing is injected). Flat colour only: paper, ink, ONE vermilion. */
+html { --bd-line: #1a1612; --bd-solid: #1a1612; --bd-red: #b32d0a; --bd-cream: #f8f3e8; }
+html:not(.light) { --bd-line: #d8cfbd; --bd-solid: #3b342b; --bd-red: #d4502c; --bd-cream: #f1ead9; }
+
+html[data-backdrop] .dashboard-main, html[data-backdrop] .fx-band { position: relative; z-index: 1; }
+/* bare sections get a paper backing so the layers behind never touch text; the pieces show in the margins and gaps */
+html[data-backdrop] .dashboard-main > :not([hidden]):not(.card) { background: var(--background); }
+
+#bd-layer { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; z-index: 0; pointer-events: none; }
+#bd-layer.bd-story { position: absolute; inset: 0; width: auto; height: auto;
+  --bd-line: rgb(248 243 232 / 0.7); --bd-solid: rgb(248 243 232 / 0.3); --bd-red: rgb(248 243 232 / 0.34); }
+/* vermilion slides (cover, closing): ink disc + paper outlines/bars so the layer reads on the red */
+.st[data-bg="0"] #bd-layer, .st[data-bg="10"] #bd-layer { --bd-line: rgb(248 243 232 / 0.9); --bd-solid: rgb(248 243 232 / 0.55); --bd-red: rgb(26 22 18 / 0.5); }
+/* paper slide: ink shapes */
+.st[data-bg="4"] #bd-layer { --bd-line: rgb(26 22 18 / 0.7); --bd-solid: rgb(26 22 18 / 0.3); --bd-red: rgb(179 45 10 / 0.55); }
+.bd-p { position: absolute; will-change: auto; }
+/* story pieces: transform transitions between per-slide compositions (set from backdrop.js); individual `translate` carries the idle drift so the two compose */
+.bd-story .bd-mv { left: 0; top: 0; will-change: transform; transition: transform 0.75s cubic-bezier(.2,.8,.2,1), opacity 0.5s; animation: bd-drift 18s ease-in-out infinite alternate; }
+@keyframes bd-drift { from { translate: calc(var(--dr) * -7px) 4px; } to { translate: calc(var(--dr) * 7px) -5px; } }
+.st.is-paused .bd-mv { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .bd-story .bd-mv { transition: none; animation: none; } }
+
+/* cut paper */
+.bd-circle { border-radius: 50%; background: var(--bd-red); }
+.bd-arc { border-radius: 50%; border-style: solid; border-color: var(--bd-red); background: none; }
+.bd-bars { background: repeating-linear-gradient(90deg, var(--bd-solid) 0 var(--w), transparent var(--w) calc(var(--w) * 2)); }
+.bd-num { font: 900 italic 1em/0.8 Georgia, "Times New Roman", serif; color: transparent; -webkit-text-stroke: 2.5px var(--bd-line); letter-spacing: -0.03em; white-space: nowrap; }
+.bd-vert { writing-mode: vertical-rl; line-height: 1; letter-spacing: 0.02em; }
+
+@media print { #bd-layer { display: none; } }
+
+/* phones have no side margins: open the gaps between sections so the layers read as peeking out between them */
+@media (max-width: 640px) { html[data-backdrop] .dashboard-main { gap: 4.5rem; } }
+
+/* sparse phone routes: reserve a band below the content so a piece can sit clear of it */
+@media (max-width: 899px) { html.bd-tail[data-backdrop] .dashboard-main { padding-bottom: calc(var(--space-4) + 240px); } }

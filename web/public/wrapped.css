@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Kriicky */
+/* Wrapped sign-in form (kept out of styles.css). */
+[hidden] { display: none !important; }
+.login-form { display: flex; flex-direction: column; gap: 0.5rem; text-align: left; }
+.login-label { font-size: 0.8rem; opacity: 0.75; margin-top: 0.5rem; }
+.login-input {
+  width: 100%; padding: 0.75rem 0.9rem; font: inherit; font-size: 1rem; /* >=16px: no iOS zoom */
+  color: inherit; background: oklch(1 0 0 / 0.1); border: 1px solid oklch(1 0 0 / 0.25);
+  border-radius: 0.75rem;
+}
+.login-input:focus-visible { outline: 2px solid oklch(0.85 0.12 280); outline-offset: 2px; }
+.login-error { min-height: 1.25rem; font-size: 0.85rem; color: oklch(0.85 0.15 25); }
+.login-submit { width: 100%; justify-content: center; }
+.login-submit[disabled] { opacity: 0.6; cursor: progress; }

@@ -1,0 +1,30 @@
+{
+  "name": "navidrome-wrapped-web",
+  "version": "0.1.0",
+  "description": "Companion service and UI for the Navidrome Wrapped plugin",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "seed": "node ../scripts/seed-test-data.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  },
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kriicky/navidrome-wrapped.git"
+  },
+  "author": "Kriicky",
+  "homepage": "https://github.com/Kriicky/navidrome-wrapped",
+  "bugs": {
+    "url": "https://github.com/Kriicky/navidrome-wrapped/issues"
+  }
+}

@@ -1,0 +1,333 @@
+{
+  "user": "alice",
+  "period": "2026",
+  "generatedAt": 1796941366,
+  "totalPlays": 2737,
+  "totalListeningMs": 575006660,
+  "topTracks": [
+    {
+      "trackId": "aurora-skies-starlit",
+      "title": "Starlit",
+      "album": "Glass Constellations",
+      "artist": "Aurora Skies",
+      "plays": 128,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "aurora-skies-glasswing",
+      "title": "Glasswing",
+      "album": "Glass Constellations",
+      "artist": "Aurora Skies",
+      "plays": 126,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "aurora-skies-prism",
+      "title": "Prism",
+      "album": "Glass Constellations",
+      "artist": "Aurora Skies",
+      "plays": 115,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "aurora-skies-refraction",
+      "title": "Refraction",
+      "album": "Glass Constellations",
+      "artist": "Aurora Skies",
+      "plays": 110,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "the-hollow-pines-rust-belt",
+      "title": "Rust Belt",
+      "album": "Roots and Ruin",
+      "artist": "The Hollow Pines",
+      "plays": 110,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "aurora-skies-neon-lights",
+      "title": "Neon Lights",
+      "album": "Neon Meridian",
+      "artist": "Aurora Skies",
+      "plays": 109,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "the-hollow-pines-hollow",
+      "title": "Hollow",
+      "album": "Roots and Ruin",
+      "artist": "The Hollow Pines",
+      "plays": 104,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "the-hollow-pines-smoke-over-water",
+      "title": "Smoke Over Water",
+      "album": "Roots and Ruin",
+      "artist": "The Hollow Pines",
+      "plays": 103,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "aurora-skies-midnight-drive",
+      "title": "Midnight Drive",
+      "album": "Neon Meridian",
+      "artist": "Aurora Skies",
+      "plays": 99,
+      "artworkUrl": null
+    },
+    {
+      "trackId": "aurora-skies-falling-up",
+      "title": "Falling Up",
+      "album": "Neon Meridian",
+      "artist": "Aurora Skies",
+      "plays": 97,
+      "artworkUrl": null
+    }
+  ],
+  "topArtists": [
+    {
+      "name": "Aurora Skies",
+      "mbid": null,
+      "plays": 970,
+      "artworkUrl": null
+    },
+    {
+      "name": "The Hollow Pines",
+      "mbid": null,
+      "plays": 485,
+      "artworkUrl": null
+    },
+    {
+      "name": "Vela Kane",
+      "mbid": null,
+      "plays": 344,
+      "artworkUrl": null
+    },
+    {
+      "name": "Marlowe & the Fens",
+      "mbid": null,
+      "plays": 243,
+      "artworkUrl": null
+    },
+    {
+      "name": "Kestrel Overdrive",
+      "mbid": null,
+      "plays": 201,
+      "artworkUrl": null
+    },
+    {
+      "name": "Sable Choir",
+      "mbid": null,
+      "plays": 190,
+      "artworkUrl": null
+    },
+    {
+      "name": "DJ Tessellate",
+      "mbid": null,
+      "plays": 157,
+      "artworkUrl": null
+    },
+    {
+      "name": "June Winters",
+      "mbid": null,
+      "plays": 147,
+      "artworkUrl": null
+    }
+  ],
+  "topAlbums": [
+    {
+      "name": "Neon Meridian",
+      "artist": "Aurora Skies",
+      "plays": 491,
+      "artworkUrl": null
+    },
+    {
+      "name": "Roots and Ruin",
+      "artist": "The Hollow Pines",
+      "plays": 485,
+      "artworkUrl": null
+    },
+    {
+      "name": "Glass Constellations",
+      "artist": "Aurora Skies",
+      "plays": 479,
+      "artworkUrl": null
+    },
+    {
+      "name": "Fenland",
+      "artist": "Marlowe & the Fens",
+      "plays": 243,
+      "artworkUrl": null
+    },
+    {
+      "name": "Vespers",
+      "artist": "Sable Choir",
+      "plays": 190,
+      "artworkUrl": null
+    },
+    {
+      "name": "Bassline Cartography",
+      "artist": "Vela Kane",
+      "plays": 173,
+      "artworkUrl": null
+    },
+    {
+      "name": "Pressure Waves",
+      "artist": "Vela Kane",
+      "plays": 171,
+      "artworkUrl": null
+    },
+    {
+      "name": "Tesserae",
+      "artist": "DJ Tessellate",
+      "plays": 157,
+      "artworkUrl": null
+    },
+    {
+      "name": "Small Hours",
+      "artist": "June Winters",
+      "plays": 147,
+      "artworkUrl": null
+    },
+    {
+      "name": "Mach Divisions",
+      "artist": "Kestrel Overdrive",
+      "plays": 101,
+      "artworkUrl": null
+    }
+  ],
+  "topGenres": [
+    {
+      "name": "electronic",
+      "plays": 773
+    },
+    {
+      "name": "synth-pop",
+      "plays": 460
+    },
+    {
+      "name": "indie folk",
+      "plays": 243
+    },
+    {
+      "name": "americana",
+      "plays": 242
+    },
+    {
+      "name": "bass",
+      "plays": 161
+    },
+    {
+      "name": "psychedelic folk",
+      "plays": 123
+    },
+    {
+      "name": "folk",
+      "plays": 120
+    },
+    {
+      "name": "metal",
+      "plays": 115
+    },
+    {
+      "name": "ambient",
+      "plays": 101
+    },
+    {
+      "name": "classical",
+      "plays": 89
+    }
+  ],
+  "hourHistogram": [
+    30,
+    18,
+    13,
+    19,
+    43,
+    75,
+    141,
+    173,
+    120,
+    95,
+    90,
+    60,
+    58,
+    52,
+    85,
+    105,
+    125,
+    210,
+    221,
+    277,
+    239,
+    236,
+    163,
+    89
+  ],
+  "weekdayHistogram": [
+    349,
+    358,
+    458,
+    410,
+    389,
+    411,
+    362
+  ],
+  "firstPlayOfPeriod": {
+    "trackId": "aurora-skies-refraction",
+    "title": "Refraction",
+    "artist": "Aurora Skies",
+    "playedAt": 1767294091
+  },
+  "newArtists": [
+    {
+      "name": "Aurora Skies",
+      "firstPlayAt": 1767276629
+    },
+    {
+      "name": "The Hollow Pines",
+      "firstPlayAt": 1767304549
+    },
+    {
+      "name": "June Winters",
+      "firstPlayAt": 1767307659
+    },
+    {
+      "name": "Kestrel Overdrive",
+      "firstPlayAt": 1767308127
+    },
+    {
+      "name": "DJ Tessellate",
+      "firstPlayAt": 1767342067
+    },
+    {
+      "name": "Vela Kane",
+      "firstPlayAt": 1767410809
+    },
+    {
+      "name": "Sable Choir",
+      "firstPlayAt": 1767499559
+    },
+    {
+      "name": "Marlowe & the Fens",
+      "firstPlayAt": 1767716586
+    }
+  ],
+  "longestStreakDays": 196,
+  "minutesByMonth": [
+    540,
+    469,
+    1725,
+    520,
+    485,
+    454,
+    482,
+    460,
+    1753,
+    475,
+    455,
+    1728
+  ]
+}

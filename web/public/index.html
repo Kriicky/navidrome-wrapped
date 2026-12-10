@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 Kriicky -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navidrome Wrapped — Dashboard</title>
+  <meta name="theme-color" content="#14111f" />
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/backdrop.css" />
+  <script src="/backdrop.js" defer></script>
+  <link rel="stylesheet" href="/flair.css" />
+  <link rel="stylesheet" href="/calendar.css" />
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="dashboard-header">
+  <div class="flex items-center gap-3">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>
+    <span class="brand-name text-lg">Navidrome Wrapped</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="whoami text-sm text-muted" id="whoami" hidden>Signed in as <strong id="whoami-user"></strong></span>
+    <button class="btn btn-ghost btn-sm" id="signout-btn" type="button" hidden>Sign out</button>
+    <button class="theme-toggle" id="theme-toggle" title="Toggle dark mode" aria-pressed="false">◐ Theme</button>
+  </div>
+</header>
+
+  <!-- Poster band: headline, server totals and a record whose sleeve is your #1 album (flair.js) -->
+<section class="fx-band fx-hero" id="fx-hero">
+  <div class="fx-hero-grid">
+    <div class="hero">
+      <div class="fx-kicker"><span class="fx-trk">Side A</span> Liner notes for this server</div>
+      <h1 class="hero-title"><span class="text-gradient">What the server</span> has been playing.</h1>
+      <p class="hero-sub">Plays, streaks and late nights from every listener on your Navidrome library.</p>
+      <div class="fx-hero-actions" id="fx-hero-actions" hidden>
+        <a class="fx-btn" id="fx-wrapped-link" href="/wrapped"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Play your Wrapped</a>
+        <button class="fx-btn ghost" id="fx-hero-play" type="button" hidden>Hear your #1 song</button>
+        <a class="fx-btn ghost" id="fx-blend-link" href="#/blend">Blend with a friend</a>
+      </div>
+    </div>
+    <div class="fx-record" aria-hidden="true">
+      <div class="fx-sleeve"><img id="fx-sleeve-img" alt="" /><span class="fx-sleeve-blank"></span></div>
+      <div class="fx-disc"><div class="fx-disc-label"><img id="fx-label-img" alt="" /></div></div>
+    </div>
+  </div>
+
+<!-- Server-wide totals -->
+<div class="stats-grid stats-grid-totals" id="server-totals" aria-busy="true">
+  <div class="card" id="total-users">
+    <div class="skeleton sk-label"></div>
+    <div class="skeleton sk-value sk-w40"></div>
+  </div>
+  <div class="card" id="total-plays">
+    <div class="skeleton sk-label"></div>
+    <div class="skeleton sk-value sk-w40"></div>
+  </div>
+  <div class="card" id="total-time">
+    <div class="skeleton sk-label"></div>
+    <div class="skeleton sk-value sk-w40"></div>
+  </div>
+</div>
+</section>
+
+<main class="dashboard-main" id="main">
+
+
+  <!-- Per-user overview cards -->
+  <div class="card-header section-head">
+    <div class="card-title">Users on this server</div>
+    <div class="card-description">Every account with scrobbled plays. Open your Wrapped to see your own story.</div>
+  </div>
+  <div class="stats-grid stats-grid-users" id="user-grid">
+    <div class="card"><div class="skeleton sk-block"></div></div>
+    <div class="card"><div class="skeleton sk-block"></div></div>
+  </div>
+
+  <!-- Inline sign-in (only used when the server requires login). Opened by "Use my stats". -->
+  <section class="card dash-login" id="dash-signin" aria-labelledby="dash-signin-title" hidden>
+    <h2 class="card-title" id="dash-signin-title" tabindex="-1">Sign in to see your stats</h2>
+    <p class="card-description">Use your Navidrome username and password.</p>
+    <form id="dash-login-form" class="dash-login-form" method="post" action="/api/login" autocomplete="on">
+      <label class="dash-login-field" for="dash-login-username"><span>Username</span>
+        <input class="input" id="dash-login-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+      </label>
+      <label class="dash-login-field" for="dash-login-password"><span>Password</span>
+        <input class="input" id="dash-login-password" name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <div class="dash-login-error" id="dash-login-error" role="alert" aria-live="assertive"></div>
+      <div class="flex gap-2">
+        <button class="btn btn-primary" id="dash-login-submit" type="submit">Sign in</button>
+        <button class="btn btn-ghost" id="dash-login-cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Your stats (shown after sign-in) -->
+  <div id="your-stats" class="your-stats" hidden>
+  <div class="card-header section-head">
+    <div class="card-title">Your stats <span class="badge" id="your-stats-user"></span></div>
+    <div class="card-description">Filtered by period. Pick your user above to see your own Wrapped.</div>
+  </div>
+
+  <!-- Period: dropdowns are generated by extras.js from the dates in the data (year → month/week).
+       The button bar below is app.js's own control (it fills it from the user's snapshots); extras.js
+       hides it once the dropdowns exist and drives it. Without JS extras it simply stays visible. -->
+  <div class="period-controls" id="period-controls" role="group" aria-label="Period" hidden>
+    <label class="period-field"><span>Year</span><select id="period-year" class="select"></select></label>
+    <label class="period-field"><span>Within</span><select id="period-sub" class="select"></select></label>
+  </div>
+  <div class="filter-bar" id="filter-bar" role="group" aria-label="Period">
+    <button class="filter-btn active" data-period="all">All time</button>
+  </div>
+
+  <!-- Shown by app.js when the chosen period has 0 plays -->
+  <div class="card empty-banner" id="empty-banner" hidden></div>
+  <p class="empty-hint" id="empty-hint" hidden>Snapshots are rebuilt by the plugin on its stats schedule (daily at 04:17 by default; set by the plugin's <code>statsCron</code> option, which this page cannot read). Individual plays appear here as soon as they are scrobbled.</p>
+
+  <!-- Wrapped-style highlights, rendered by extras.js: artist of the period, obsession, comparison -->
+  <section class="highlights" id="highlights" aria-label="Highlights" hidden></section>
+
+  <!-- Shown by app.js for computed (non-snapshot) periods such as "All time": what the numbers cover -->
+  <p class="text-xs text-muted" id="period-note" hidden></p>
+
+  <!-- Summary stat cards -->
+  <div class="stats-grid" id="stats-grid">
+    <div class="card" id="card-total">
+      <div class="skeleton sk-label"></div>
+      <div class="skeleton sk-value sk-w40"></div>
+    </div>
+    <div class="card" id="card-artists">
+      <div class="skeleton sk-label"></div>
+      <div class="skeleton sk-value sk-w40"></div>
+    </div>
+    <div class="card" id="card-streak">
+      <div class="skeleton sk-label"></div>
+      <div class="skeleton sk-value sk-w40"></div>
+    </div>
+    <div class="card" id="card-first">
+      <div class="skeleton sk-label"></div>
+      <div class="skeleton sk-value sk-w55"></div>
+    </div>
+  </div>
+
+  <!-- Top lists -->
+  <div class="sort-bar">
+    <span class="sort-label" id="sort-label">Sort by</span>
+    <div class="sort-toggle" role="group" aria-labelledby="sort-label">
+      <button type="button" class="seg-btn active" data-sort="minutes" aria-pressed="true">Minutes</button>
+      <button type="button" class="seg-btn" data-sort="plays" aria-pressed="false">Plays</button>
+    </div>
+  </div>
+  <div class="grid-lists" id="top-section">
+    <div class="card" id="card-top-artists">
+      <div class="card-header">
+        <div class="card-title">Top Artists</div>
+        <div class="card-description">Most played artists in this period</div>
+      </div>
+      <div id="top-artists-list">
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+      </div>
+    </div>
+    <div class="card" id="card-top-albums">
+      <div class="card-header">
+        <div class="card-title">Top Albums</div>
+        <div class="card-description">Most played albums</div>
+      </div>
+      <div id="top-albums-list">
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+      </div>
+    </div>
+    <div class="card" id="card-top-tracks">
+      <div class="card-header">
+        <div class="card-title">Top Tracks</div>
+        <div class="card-description">Most played tracks</div>
+      </div>
+      <div id="top-tracks-list">
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+      </div>
+    </div>
+    <div class="card card-wide" id="card-top-genres">
+      <div class="card-header">
+        <div class="card-title">Top Genres</div>
+        <div class="card-description">Your most played genres, by listening time</div>
+      </div>
+      <p class="x-note" id="genres-note" hidden></p>
+      <div id="top-genres-list">
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+        <div class="skeleton sk-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hour + weekday histograms -->
+  <div class="grid-charts" id="histograms">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Listening by Hour</div>
+        <div class="card-description">When you listen most</div>
+      </div>
+      <div id="hour-histogram" class="hour-histogram">
+        <!-- rendered by JS -->
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Listening by Day</div>
+        <div class="card-description">Which days are busiest</div>
+      </div>
+      <div id="weekday-histogram">
+        <!-- rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Listening calendar (calendar.js) -->
+  <div class="card" id="calendar-card" hidden>
+    <div class="card-header cal-head">
+      <div>
+        <div class="card-title">Listening Calendar</div>
+        <div class="card-description">Every day you pressed play</div>
+      </div>
+      <div class="cal-years" id="cal-years" role="group" aria-label="Year"></div>
+    </div>
+    <div id="cal-body"><p class="cal-empty">Loading…</p></div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="card" id="timeline-card">
+    <div class="card-header">
+      <div class="card-title">Listening Timeline</div>
+      <div class="card-description">Minutes listened per month</div>
+    </div>
+    <div id="timeline">
+      <div class="skeleton sk-row sk-row-sm"></div>
+      <div class="skeleton sk-row sk-row-sm"></div>
+    </div>
+  </div>
+
+  <!-- New artists -->
+  <div class="card" id="new-artists-card">
+    <div class="card-header">
+      <div class="card-title">New Artists Discovered</div>
+      <div class="card-description">First plays this period</div>
+    </div>
+    <div id="new-artists-list">
+      <div class="skeleton sk-row sk-row-sm"></div>
+    </div>
+  </div>
+
+  <!-- Export -->
+  <div class="export-section">
+    <button class="btn btn-secondary btn-sm" id="export-json">⬇ Export JSON</button>
+    <a href="/wrapped" class="btn btn-primary btn-sm">Open Wrapped Story →</a>
+  </div>
+  </div><!-- /#your-stats -->
+
+</main>
+
+<!-- Preview dock (flair.js): plays ~40 s previews from your own library, like the Wrapped soundtrack -->
+<div class="fx-dock" id="fx-dock" role="region" aria-label="Preview player" hidden>
+  <span class="fx-dock-disc"><img id="fx-dock-art" alt="" /></span>
+  <span class="fx-dock-text"><span class="fx-dock-k">Preview<span class="fx-eq" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="fx-dock-t" id="fx-dock-title"></span></span>
+  <span class="fx-dock-bar" aria-hidden="true"><i id="fx-dock-progress"></i></span>
+  <button class="fx-icon" id="fx-dock-toggle" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="fx-dock-icon" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+  <button class="fx-icon" id="fx-dock-close" type="button" aria-label="Stop preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <audio id="fx-audio" preload="none"></audio>
+</div>
+
+<script type="module" src="/app.js"></script>
+<script type="module" src="/extras.js"></script>
+<script type="module" src="/flair.js"></script>
+<script type="module" src="/blend.js"></script>
+<script type="module" src="/calendar.js"></script>
+</body>
+</html>

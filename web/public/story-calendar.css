@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 Kriicky */
+/* story-calendar.css — the streak slide's year grid (one row per month). Flat cells in the slide's gold, the longest run in paper. */
+.sc { margin-top: clamp(1rem, 2.5vh, 1.75rem); width: min(100%, 40rem); }
+.sc[hidden] { display: none; }
+.sc-cap { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--st-dim); margin-bottom: 0.5rem; }
+.sc-key { display: inline-block; width: 0.6em; height: 0.6em; background: var(--st-on); margin-right: 0.55em; }
+.sc-grid { display: grid; gap: 2px; }
+.sc-row { display: grid; grid-template-columns: 2rem repeat(31, minmax(0, 1fr)); gap: 2px; align-items: center; }
+.sc-row b { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--st-dim); }
+.sc-row i { aspect-ratio: 1; display: block; background: var(--st-rule); opacity: 0.55; }
+.sc-row i[data-f] { background: none; outline: 1px solid var(--st-rule); outline-offset: -1px; opacity: 0.5; }
+.sc-row i[data-l] { opacity: 1; }
+.sc-row i[data-l="1"] { background: color-mix(in oklab, var(--st-gold) 38%, transparent); }
+.sc-row i[data-l="2"] { background: color-mix(in oklab, var(--st-gold) 62%, transparent); }
+.sc-row i[data-l="3"] { background: color-mix(in oklab, var(--st-gold) 82%, transparent); }
+.sc-row i[data-l="4"] { background: var(--st-gold); }
+.sc-row i[data-run] { background: var(--st-on); }
+.sc-note { font-size: 0.82rem; color: var(--st-dim); margin: 0.6rem 0 0; }
+.sc-facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5rem 1.25rem; margin-top: clamp(0.9rem, 2.2vh, 1.4rem); }
+.sc-facts .st-fact { min-width: 0; padding-top: 0.4rem; }
+.sc-facts .st-fact b { font-size: clamp(1.4rem, 3vw, 2.1rem); line-height: 1.05; }
+.sc-facts .st-fact span { font-size: 0.66rem; letter-spacing: 0.1em; }
+.sc-facts .st-fact small { display: block; font-size: 0.78rem; line-height: 1.3; color: var(--st-dim); margin-top: 0.15rem; }
+
+/* Fill in, in date order, over ~1.2 s once the slide is active (opacity + transform only). */
+.st-slide.is-active .sc-row i[data-l] { animation: sc-in 0.35s var(--st-ease) both; animation-delay: calc(450ms + var(--o, 0) * 850ms); }
+.st-slide.is-active .sc-row i[data-run] { animation-name: sc-run; }
+@keyframes sc-in { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+@keyframes sc-run { from { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.35); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .st-slide.is-active .sc-row i[data-l] { animation: none !important; } }
+@media (max-width: 760px) { .sc-row { grid-template-columns: 1.7rem repeat(31, minmax(0, 1fr)); } }
