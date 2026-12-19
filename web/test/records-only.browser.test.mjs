@@ -41,9 +41,10 @@ async function open(path, w = 1440, h = 900) {
   return { ctx, page };
 }
 
-test("records-only: server has no snapshots but summary works", async () => {
-  const c = await (await fetch(svc.base + "/api/users/dora/periods")).json().catch(() => ({}));
-  assert.ok(!c.periods || c.periods.length === 0);
+test("records-only: no snapshot was ever pushed; the periods and the year report come from the records", async () => {
+  const c = await (await fetch(svc.base + "/api/users/dora/periods")).json();
+  assert.deepEqual(c.periods, ["2026", "2025"]);
+  assert.equal((await (await fetch(svc.base + "/api/snapshots")).json()).filter((k) => k.user === "dora" && k.kind === "wrapped").length, 2);
 });
 
 test("records-only dashboard: auto = newest record year; years, months and weeks are all selectable", { skip: skip || false }, async () => {

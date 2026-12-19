@@ -1,6 +1,6 @@
 {
   "name": "navidrome-wrapped-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Companion service and UI for the Navidrome Wrapped plugin",
   "type": "module",
   "main": "server.mjs",

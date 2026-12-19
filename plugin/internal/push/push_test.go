@@ -105,7 +105,7 @@ func TestValidateServiceURL(t *testing.T) {
 	}
 }
 
-// All three POST endpoints (event, snapshot, users-list) must carry the bearer
+// All three POST endpoints (event, events batch, users-list) must carry the bearer
 // token when set and omit it when empty.
 func TestAllPostsSendBearerToken(t *testing.T) {
 	orig := httpSend
@@ -119,8 +119,9 @@ func TestAllPostsSendBearerToken(t *testing.T) {
 		"/api/event": func(tok string) error {
 			return Event("http://wrapped.local:8787", tok, "alice", scrobble.PlayRecord{TrackID: "t1"})
 		},
-		"/api/snapshot": func(tok string) error {
-			return Snapshot("http://wrapped.local:8787", tok, "alice", "2025", "wrapped", `{"x":1}`)
+		"/api/events": func(tok string) error {
+			_, err := Events("http://wrapped.local:8787", tok, []string{`{"username":"alice","trackId":"t1"}`})
+			return err
 		},
 		"/api/users-list": func(tok string) error {
 			return Users("http://wrapped.local:8787", tok, []UserInfo{{Username: "alice"}})

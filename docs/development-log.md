@@ -37,3 +37,11 @@ A condensed history of how the project evolved, kept for context on design decis
 ## Release hardening
 
 - Concurrency caps on `/api/preview` and `/api/cover`, fail-closed ingest (no `TOKEN` means the service refuses to start unless `ALLOW_OPEN_INGEST=1`), `PUBLIC_STATS`, Subsonic token idle TTL, proxy handling via `TRUST_PROXY`. See [security-audit.md](security-audit.md).
+
+## Push-only plugin (0.2.0)
+
+- Problem: the plugin kept every play (about 900 B each) in its KVStore to compute statistics and snapshots itself. On a library with roughly 18,000 plays the store reached its 16MB cap and every later scrobble failed.
+- Change: the service's `events.jsonl` became the single source of truth. The plugin builds the play record, pushes it, and stores nothing on success. A failed push goes into a small outbox (`plugin/internal/outbox`, at most 1000 entries of 4 KB, manifest `maxSize` 4MB) that is flushed in batches through `POST /api/events`; Navidrome is told the scrobble succeeded because the plugin owns the retry.
+- Removed: the Go aggregation (`internal/stats`), the `scrobbleRetriever` backfill (`internal/backfill`) and its permission, snapshot pushes, the history push with its watermark, and KV pruning. `retainDays` and `timeZone` remain in the config schema but are ignored.
+- Service: `/api/stats` and `/api/snapshots` are computed from the records (a legacy snapshot is served only for a period without plays), and `POST /api/events` lets a `report` replace a scrobble of the same user, track and minute so an outbox replay cannot lose the listened duration.
+- Migration: the outbox flush also drains legacy `play:*` rows and a maintenance run deletes the unused `wrapped:`, `stats:` and `meta:` keys.

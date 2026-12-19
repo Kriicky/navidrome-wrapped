@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/navidrome/navidrome/refs/heads/master/plugins/manifest-schema.json",
   "name": "Navidrome Wrapped",
   "author": "Kriicky",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Spotify-Wrapped-style year in review and live listening stats, built from Navidrome's own scrobble history.",
   "website": "https://github.com/Kriicky/navidrome-wrapped",
   "permissions": {
@@ -10,20 +10,17 @@
       "reason": "Scrobbler capability requires users; events are only sent to users assigned to this plugin."
     },
     "kvstore": {
-      "reason": "Persistent enriched play log + precomputed Wrapped/stats JSON.",
-      "maxSize": "16MB"
+      "reason": "Small retry outbox: plays whose push to the companion service failed wait here until it is back (the service stores all plays).",
+      "maxSize": "4MB"
     },
     "scheduler": {
-      "reason": "Nightly stats/Wrapped rebuild and periodic pruning of old play records."
+      "reason": "Flush the retry outbox, nightly maintenance (user list, artwork backfill)."
     },
     "artwork": {
       "reason": "Cover-art URLs for Wrapped story slides."
     },
-    "scrobbleRetriever": {
-      "reason": "Read Navidrome's native play history for backfill and first/last-play discovery."
-    },
     "subsonicapi": {
-      "reason": "Resolve track metadata and read play counts (all-time charts) without network round-trips."
+      "reason": "Resolve track/album metadata and cover art for the plays and the artwork backfill, without network round-trips."
     },
     "cache": {
       "reason": "Hot now-playing/session state between playback reports."
@@ -69,19 +66,21 @@
         },
         "retainDays": {
           "type": "integer",
-          "title": "Keep play records for N days",
+          "title": "Keep play records for N days (ignored: the service keeps the history)",
           "default": 730,
-          "minimum": 30
+          "minimum": 30,
+          "description": "No longer used since 0.2.0; kept so existing configuration stays valid."
         },
         "statsCron": {
           "type": "string",
-          "title": "Stats rebuild cron",
-          "default": "17 4 * * *"
+          "title": "Maintenance cron",
+          "default": "17 4 * * *",
+          "description": "Nightly maintenance: refresh the service's user list, artwork backfill, delete legacy storage keys."
         },
         "timeZone": {
           "type": "string",
-          "title": "Time zone",
-          "description": "IANA time zone for years, months, weeks, days and hours (e.g. America/New_York). Empty = UTC. Set the companion service's TZ to the same zone.",
+          "title": "Time zone (ignored: set the service's TZ)",
+          "description": "No longer used since 0.2.0: the service computes every statistic in its own TZ. Kept so existing configuration stays valid.",
           "default": ""
         }
       }

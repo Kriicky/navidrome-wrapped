@@ -14,22 +14,55 @@ import (
 	"navidrome-wrapped/plugin/internal/scrobble"
 )
 
-type fakeKV map[string][]byte
+// fakeKV is an in-memory outbox.Store.
+type fakeKV struct {
+	m       map[string][]byte
+	failSet bool
+}
 
-func setup(t *testing.T) (fakeKV, *[]string) {
-	kv := fakeKV{}
+func (f *fakeKV) Get(k string) ([]byte, bool, error) { v, ok := f.m[k]; return v, ok, nil }
+func (f *fakeKV) Set(k string, v []byte) error {
+	if f.failSet {
+		return errors.New("kvstore full")
+	}
+	f.m[k] = v
+	return nil
+}
+func (f *fakeKV) Delete(k string) error { delete(f.m, k); return nil }
+func (f *fakeKV) List(prefix string) ([]string, error) {
+	var out []string
+	for k := range f.m {
+		if strings.HasPrefix(k, prefix) {
+			out = append(out, k)
+		}
+	}
+	return out, nil
+}
+func (f *fakeKV) GetMany(keys []string) (map[string][]byte, error) {
+	out := map[string][]byte{}
+	for _, k := range keys {
+		if v, ok := f.m[k]; ok {
+			out[k] = v
+		}
+	}
+	return out, nil
+}
+
+// setup stubs every host seam. The returned fakeKV is the outbox store; pushed collects the sources of
+// the records pushed to the service (push succeeds by default).
+func setup(t *testing.T) (*fakeKV, *[]string) {
+	kv := &fakeKV{m: map[string][]byte{}}
 	var pushed []string
-	og, os_, op, osub, ol, oraw, ocg, ocs := kvGet, kvSet, pushEvent, subsonicCall, logWarn, subsonicRaw, cacheGet, cacheSet
+	os_, op, osub, ol, oraw, ocg, ocs := outboxStore, pushEvent, subsonicCall, logWarn, subsonicRaw, cacheGet, cacheSet
 	t.Cleanup(func() {
-		kvGet, kvSet, pushEvent, subsonicCall, logWarn, subsonicRaw, cacheGet, cacheSet = og, os_, op, osub, ol, oraw, ocg, ocs
+		outboxStore, pushEvent, subsonicCall, logWarn, subsonicRaw, cacheGet, cacheSet = os_, op, osub, ol, oraw, ocg, ocs
 	})
 	trackCache = map[string]trackMeta{}
 	cache := map[string]string{}
 	cacheGet = func(k string) (string, bool, error) { v, ok := cache[k]; return v, ok, nil }
 	cacheSet = func(k, v string, _ int64) error { cache[k] = v; return nil }
 	subsonicRaw = func(string) (string, []byte, error) { return "", nil, errors.New("no art") }
-	kvGet = func(k string) ([]byte, bool, error) { v, ok := kv[k]; return v, ok, nil }
-	kvSet = func(k string, v []byte) error { kv[k] = v; return nil }
+	outboxStore = kv
 	pushEvent = func(_, _, _ string, r scrobble.PlayRecord) error { pushed = append(pushed, r.Source); return nil }
 	subsonicCall = func(string) (string, error) { return "", nil }
 	logWarn = func(string) {}
@@ -40,50 +73,117 @@ func rec(src string, ts int64) scrobble.PlayRecord {
 	return scrobble.PlayRecord{TrackID: "t1", PlayedAt: ts, Source: src}
 }
 
-func src(t *testing.T, kv fakeKV) string {
-	if len(kv) != 1 {
-		t.Fatalf("want 1 KV entry, got %d", len(kv))
-	}
-	for _, v := range kv {
-		var r scrobble.PlayRecord
-		if err := json.Unmarshal(v, &r); err != nil {
-			t.Fatal(err)
-		}
-		return r.Source
-	}
-	return ""
+func failPush(t *testing.T) {
+	pushEvent = func(_, _, _ string, _ scrobble.PlayRecord) error { return errors.New("down") }
 }
 
-func TestDedupReportOverwritesScrobble(t *testing.T) {
-	kv, _ := setup(t)
-	c := &Captor{User: "u"}
-	c.capture("u", rec("scrobble", 1000))
-	c.capture("u", rec("report", 1010))
-	if s := src(t, kv); s != "report" {
-		t.Errorf("source = %s, want report", s)
+// A successful push stores nothing in the KVStore: events.jsonl on the service is the only copy.
+func TestPushSuccessStoresNothingInKV(t *testing.T) {
+	kv, pushed := setup(t)
+	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}
+	if err := c.capture("u", rec("scrobble", 1000)); err != nil {
+		t.Fatal(err)
+	}
+	if len(*pushed) != 1 {
+		t.Errorf("pushed %v, want 1", *pushed)
+	}
+	if len(kv.m) != 0 {
+		t.Errorf("KV must stay empty after a successful push, got %v", kv.m)
 	}
 }
 
-func TestDedupScrobbleDoesNotOverwriteReport(t *testing.T) {
+// Both halves of one play (scrobble + report, same minute) are pushed: the service keeps the report.
+func TestScrobbleAndReportBothPushed(t *testing.T) {
 	kv, pushed := setup(t)
 	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}
 	c.capture("u", rec("report", 1010))
 	c.capture("u", rec("scrobble", 1000))
-	if s := src(t, kv); s != "report" {
-		t.Errorf("source = %s, want report", s)
-	}
-	if len(*pushed) != 1 {
-		t.Errorf("pushed %v, want only the report", *pushed)
+	if len(*pushed) != 2 || len(kv.m) != 0 {
+		t.Errorf("pushed=%v kv=%d, want 2 pushes and an empty KV", *pushed, len(kv.m))
 	}
 }
 
-func TestDifferentMinutesStaySeparate(t *testing.T) {
+// A failed push parks the play in the outbox and reports success (Navidrome must not retry or discard it).
+func TestPushFailureQueuesInOutboxAndSucceeds(t *testing.T) {
 	kv, _ := setup(t)
-	c := &Captor{User: "u"}
+	failPush(t)
+	queued := 0
+	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x", OnQueued: func() { queued++ }}
+	if err := c.capture("u", rec("report", 1000)); err != nil {
+		t.Errorf("err = %v, want nil (the outbox owns the retry)", err)
+	}
+	if queued != 1 {
+		t.Errorf("OnQueued called %d times, want 1", queued)
+	}
+	if len(kv.m) != 1 {
+		t.Fatalf("want 1 outbox entry, got %v", kv.m)
+	}
+	for k, v := range kv.m {
+		if !strings.HasPrefix(k, "outbox:u:") {
+			t.Errorf("key = %q", k)
+		}
+		var r scrobble.PlayRecord
+		if err := json.Unmarshal(v, &r); err != nil || r.Source != "report" || r.TrackID != "t1" {
+			t.Errorf("stored %s (%v)", v, err)
+		}
+	}
+}
+
+func TestOutboxDropsThumbnail(t *testing.T) {
+	kv, _ := setup(t)
+	failPush(t)
+	r := rec("scrobble", 1000)
+	r.ArtworkThumb = strings.Repeat("A", 20000)
+	if err := (&Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}).capture("u", r); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range kv.m {
+		if len(v) > 1000 {
+			t.Errorf("outbox entry is %d bytes: the thumbnail must not be queued", len(v))
+		}
+	}
+}
+
+// Queue and outbox both failing is the only retry_later case.
+func TestOutboxFailureReturnsRetryLater(t *testing.T) {
+	kv, _ := setup(t)
+	failPush(t)
+	kv.failSet = true
+	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}
+	if err := c.capture("u", rec("report", 1000)); !errors.Is(err, scrobbler.ScrobblerErrorRetryLater) {
+		t.Errorf("err = %v, want retry_later", err)
+	}
+}
+
+// A queued report is not replaced by a later scrobble of the same minute; two minutes stay separate.
+func TestOutboxDedup(t *testing.T) {
+	kv, _ := setup(t)
+	failPush(t)
+	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}
+	c.capture("u", rec("report", 1010))
 	c.capture("u", rec("scrobble", 1000))
+	if len(kv.m) != 1 {
+		t.Fatalf("want 1 entry, got %d", len(kv.m))
+	}
+	for _, v := range kv.m {
+		var r scrobble.PlayRecord
+		json.Unmarshal(v, &r)
+		if r.Source != "report" {
+			t.Errorf("source = %s, want report", r.Source)
+		}
+	}
 	c.capture("u", rec("scrobble", 1000+120))
-	if len(kv) != 2 {
-		t.Errorf("want 2 entries, got %d", len(kv))
+	if len(kv.m) != 2 {
+		t.Errorf("want 2 entries, got %d", len(kv.m))
+	}
+}
+
+func TestPushDisabledStoresNothing(t *testing.T) {
+	kv, pushed := setup(t)
+	failPush(t)
+	c := &Captor{User: "u", PushEvents: false, ServiceURL: "http://x"}
+	if err := c.capture("u", rec("scrobble", 1000)); err != nil || len(*pushed) != 0 || len(kv.m) != 0 {
+		t.Errorf("err=%v pushed=%v kv=%d, want a quiet no-op", err, *pushed, len(kv.m))
 	}
 }
 
@@ -95,31 +195,6 @@ func TestLookupGenreEscapesQuery(t *testing.T) {
 	lookupGenre("a&b=c", "id&x=1")
 	if strings.Contains(got, "id&x=1") || strings.Contains(got, "a&b=c") || !strings.Contains(got, "id%26x%3D1") {
 		t.Errorf("query not escaped: %s", got)
-	}
-}
-
-func TestPushBeforeKVAndSurvivesKVFailure(t *testing.T) {
-	_, pushed := setup(t)
-	kvSet = func(string, []byte) error { return errors.New("kvstore full") }
-	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}
-	if err := c.capture("u", rec("report", 1000)); err == nil {
-		t.Error("want KV error")
-	}
-	if len(*pushed) != 1 {
-		t.Errorf("push must happen despite KV failure, pushed=%v", *pushed)
-	}
-}
-
-func TestPushFailureReturnsRetryLater(t *testing.T) {
-	kv, _ := setup(t)
-	pushEvent = func(_, _, _ string, _ scrobble.PlayRecord) error { return errors.New("down") }
-	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}
-	err := c.capture("u", rec("report", 1000))
-	if !errors.Is(err, scrobbler.ScrobblerErrorRetryLater) {
-		t.Errorf("err = %v, want retry_later", err)
-	}
-	if len(kv) != 1 {
-		t.Error("KV write must still happen")
 	}
 }
 
@@ -138,7 +213,9 @@ const songJSON = `{"subsonic-response":{"song":{"genre":"Rock","albumId":"al1","
 const albumJSON = `{"subsonic-response":{"album":{"songCount":12,"year":1998}}}`
 
 func TestEnrichPopulatesAndCachesAlbum(t *testing.T) {
-	kv, _ := setup(t)
+	setup(t)
+	var got []scrobble.PlayRecord
+	pushEvent = func(_, _, _ string, r scrobble.PlayRecord) error { got = append(got, r); return nil }
 	calls := map[string]int{}
 	subsonicCall = func(u string) (string, error) {
 		calls[strings.SplitN(u, "?", 2)[0]]++
@@ -154,7 +231,7 @@ func TestEnrichPopulatesAndCachesAlbum(t *testing.T) {
 		}
 		return "image/jpeg", []byte{0xff, 0xd8, 0xff, 0xe0}, nil
 	}
-	c := &Captor{User: "u"}
+	c := &Captor{User: "u", PushEvents: true, ServiceURL: "http://x"}
 	for i, id := range []string{"t1", "t2"} { // two tracks, same album
 		subsonicCall2 := subsonicCall
 		subsonicCall = func(u string) (string, error) { return subsonicCall2(strings.Replace(u, "id=t2", "id=t1", 1)) }
@@ -165,9 +242,10 @@ func TestEnrichPopulatesAndCachesAlbum(t *testing.T) {
 	if calls["getAlbum"] != 1 || calls["getCoverArt"] != 1 {
 		t.Errorf("album should be resolved once: %v", calls)
 	}
-	for _, v := range kv {
-		var r scrobble.PlayRecord
-		json.Unmarshal(v, &r)
+	if len(got) != 2 {
+		t.Fatalf("pushed %d records, want 2", len(got))
+	}
+	for _, r := range got {
 		if r.AlbumID != "al1" || r.AlbumTrackCount != 12 || r.AlbumYear != 1999 || r.ArtworkThumb != "/9j/4A==" {
 			t.Errorf("bad record: %+v", r)
 		}

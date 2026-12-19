@@ -90,7 +90,8 @@ test("PUBLIC_STATS default (1): overview endpoints are open", async () => {
     assert.deepEqual(u.users.map((x) => x.username).sort(), ["alice", "bob"]);
     assert.ok(u.users[0].plays > 0 && !("restricted" in u));
     assert.equal((await fetch(s.base + "/api/snapshots")).status, 200);
-    assert.equal((await (await fetch(s.base + "/api/snapshots")).json()).length, 2);
+    // 2 stored snapshots (2026) + one computed entry per user for the year of its record (2023)
+    assert.equal((await (await fetch(s.base + "/api/snapshots")).json()).length, 4);
     assert.equal((await fetch(s.base + "/api/users/alice/periods")).status, 200);
     const h = await (await fetch(s.base + "/api/health")).json();
     assert.deepEqual(Object.keys(h).sort(), ["events", "lastPush", "ok", "snapshots", "users"]);
@@ -112,7 +113,7 @@ test("PUBLIC_STATS=0: signed out sees nothing, signed in sees own snapshots and 
     assert.equal(full.users.length, 2);
     assert.equal(Object.keys(await (await fetch(s.base + "/api/health", { headers: { cookie } })).json()).length, 5);
     const snaps = await (await fetch(s.base + "/api/snapshots", { headers: { cookie } })).json();
-    assert.deepEqual(snaps.map((x) => x.user), ["alice"]);
+    assert.deepEqual([...new Set(snaps.map((x) => x.user))], ["alice"]);
     assert.equal((await fetch(s.base + "/api/users/alice/periods", { headers: { cookie } })).status, 200);
     assert.equal((await fetch(s.base + "/api/blend?a=alice&b=bob&period=all")).status, 401);
   } finally { s.stop(); }

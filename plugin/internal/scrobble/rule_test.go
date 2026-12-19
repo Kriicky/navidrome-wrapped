@@ -94,22 +94,6 @@ func TestSessionKey(t *testing.T) {
 	}
 }
 
-func TestWrappedKey(t *testing.T) {
-	key := WrappedKey("alice", "2026")
-	want := "wrapped:alice:2026"
-	if key != want {
-		t.Errorf("WrappedKey() = %q, want %q", key, want)
-	}
-}
-
-func TestStatsKey(t *testing.T) {
-	key := StatsKey("alice", "2026")
-	want := "stats:alice:2026"
-	if key != want {
-		t.Errorf("StatsKey() = %q, want %q", key, want)
-	}
-}
-
 func TestMarshalUnmarshalPlay(t *testing.T) {
 	playedMs := int64(95000)
 	rec := PlayRecord{

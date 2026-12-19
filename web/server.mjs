@@ -7,11 +7,12 @@
  *   GET  /                  → dashboard HTML
  *   GET  /wrapped[/:user]   → Wrapped story slides HTML (bare /wrapped → sign-in overlay)
  *   GET  /api/health        → { ok, events, lastPush, users }
- *   GET  /api/stats/:user/:period → latest stats/wrapped JSON for that user+period
- *   GET  /api/summary/:user/:period → report computed on demand from records ("all" has no snapshot)
+ *   GET  /api/stats/:user/:period → {wrapped: …} for a year/month/week/all (or {stats: …} for "all-time"), computed from the records
+ *                           (events.jsonl is the single source of truth; a legacy pushed snapshot is served only for a period with no records)
+ *   GET  /api/summary/:user/:period → the same report, any period incl. "all"
  *   GET  /api/highlights/:user/:period → dashboard card numbers computed server-side (session user only, ETag)
  *   GET  /api/periods/:user → years/months/weeks with records or snapshots (session user only, ETag)
- *   GET  /api/snapshots     → all pushed snapshots (for dashboard)
+ *   GET  /api/snapshots     → the periods the dashboard/story can load: one "wrapped" entry per year with plays (+ legacy pushed snapshots)
  *   POST /api/login        → {username,password} verified against Navidrome (Subsonic ping) → session cookie
  *   POST /api/logout       → destroy session
  *   GET  /api/session      → { user, loginRequired } for the current cookie
@@ -24,7 +25,7 @@
  *   POST /api/event         → ingest one PlayRecord (optional artworkThumb → DATA_DIR/artwork/)
  *   POST /api/artwork/wanted → ids the UI shows that still lack art (plugin resolves them); POST /api/artwork stores them
  *   POST /api/events        → batch ingest {events:[…≤MAX_BATCH_EVENTS]} → {accepted, duplicates, rejected}; idempotent, no artworkThumb
- *   POST /api/snapshot      → ingest precomputed WrappedReport/StatsSummary
+ *   POST /api/snapshot      → legacy: ingest a precomputed WrappedReport/StatsSummary (the plugin no longer pushes these)
  *
  * Static: everything under web/public/
  *
@@ -293,7 +294,8 @@ function addEvent(username, rec, defer = false) {
 
 /**
  * Batch add (one settle per user). Existing (user, track, minute) keys are duplicates and are
- * never replaced, so re-sending a batch is a no-op and a backfilled copy can't clobber a richer live record.
+ * never replaced (except a "report" over a non-report record), so re-sending a batch is a no-op and a
+ * backfilled copy can't clobber a richer live record.
  * Returns the records that were newly stored plus counts.
  */
 function addEventBatch(recs) {
@@ -303,7 +305,10 @@ function addEventBatch(recs) {
   for (const rec of recs) {
     const idx = eventIndex.get(rec.username);
     const key = dedupeKey(rec);
-    if (key && idx && idx.has(key)) { duplicates++; continue; }
+    // A report (it knows playedMs) upgrades a stored scrobble of the same minute, like POST /api/event does: the plugin
+    // outbox may replay a report after the scrobble half of the same play already got through.
+    const have = key && idx ? idx.get(key) : null;
+    if (have && !(rec.source === "report" && have.source !== "report")) { duplicates++; continue; }
     const r = addEvent(rec.username, rec, true);
     if (r === "full") { rejected++; continue; }
     stored.push(rec);
@@ -880,6 +885,37 @@ function computeHighlights(user, period, all) {
     out.days = days;
   }
   return out;
+}
+
+/** Years (local calendar, newest first) in which `user` has counted plays; memoised per dataVersion. */
+const playYearsMemo = new Map(); // user → { v, years }
+function yearsWithPlays(user) {
+  const m = playYearsMemo.get(user);
+  if (m && m.v === dataVersion) return m.years;
+  const years = new Set();
+  for (const r of events.get(user) || []) if (isPlay(r) && typeof r.playedAt === "number") years.add(localDayKey(r.playedAt).slice(0, 4));
+  const list = [...years].sort().reverse();
+  if (playYearsMemo.size > 200) playYearsMemo.clear();
+  playYearsMemo.set(user, { v: dataVersion, years: list });
+  return list;
+}
+
+/**
+ * The snapshot list the dashboard and story use to find a user's periods. Plays live in events.jsonl and every
+ * report is computed from them, so each year with counted plays is listed as a "wrapped" entry (served by
+ * GET /api/stats). Legacy pushed snapshots are listed too, except where a computed entry replaces them.
+ */
+function snapshotList() {
+  const out = new Map();
+  for (const snap of snapshots.values()) out.set(snapKey(snap.user, snap.period, snap.kind), { key: displayKey(snap), user: snap.user, period: snap.period, kind: snap.kind, generatedAt: snap.generatedAt });
+  const now = Math.floor(Date.now() / 1000);
+  for (const user of events.keys()) {
+    for (const year of yearsWithPlays(user)) {
+      const e = { key: `${user}:${year}:wrapped`, user, period: year, kind: "wrapped", generatedAt: now };
+      out.set(snapKey(user, year, "wrapped"), e);
+    }
+  }
+  return [...out.values()];
 }
 
 /** Every year, month and ISO week (newest first) that has records or a snapshot for `user`. */
@@ -1929,7 +1965,7 @@ async function handler(req, res) {
     const user = dec(userPeriodsMatch[1]);
     if (user === null) return badRequest(res, "Bad percent-encoding");
     if (!PUBLIC_STATS && REQUIRE_LOGIN && !sessionUser(req)) return text(res, "Login required", 401);
-    const periods = [...snapshots.values()]
+    const periods = snapshotList()
       .filter((snap) => snap.user === user)
       .map((snap) => snap.period)
       .filter((p, i, arr) => p !== "all-time" && arr.indexOf(p) === i) // "all-time" is a legacy snapshot key; the UI's "All time" is the synthetic "all"
@@ -2092,27 +2128,18 @@ async function handler(req, res) {
     // Null-prototype accumulator so kind "__proto__" is an ordinary own key.
     // Each value is the inner report (envelope.json), not the whole envelope.
     const result = Object.create(null);
+    // Legacy pushed snapshots first: they are served only where the records hold no plays for the period.
     for (const snap of snapshots.values()) {
       if (snap.user === user && snap.period === period) {
         result[snap.kind] = snap.json ?? null;
       }
     }
+    // events.jsonl is the single source of truth: the report (all the numbers, with canonical artists/genres) is
+    // computed from the records whenever the period has plays. "all-time" is the legacy name of the whole history.
+    const allTime = period === "all-time";
+    const rep = computeReport(user, allTime ? "all" : period, events.get(user) || []);
+    if (rep && rep.totalPlays > 0) result[allTime ? "stats" : "wrapped"] = allTime ? { ...rep, period } : rep;
     if (Object.keys(result).length === 0) return notFound(res);
-    // Snapshots come from the plugin, which counts "Hip-Hop" and "hip-hop" apart and calls a day-one library backfill
-    // "new artists". Where we hold the records for the period, serve the normalised genre and discovery lists instead.
-    const w = result.wrapped;
-    if (w && typeof w === "object" && !Array.isArray(w)) {
-      const rep = computeReport(user, period, events.get(user) || []);
-      if (rep && rep.totalPlays > 0) {
-        // Same for artists: the snapshot's raw names ("LIL UZI VERT", "Lil Uzi Vert, Pharrell") become canonical credits.
-        // Extra per-entry fields (artworkUrl, mbid, ...) survive when the snapshot had an entry under the same canonical key.
-        const extras = new Map();
-        if (Array.isArray(w.topArtists)) for (const a of w.topArtists) if (a && typeof a.name === "string" && !extras.has(foldArtist(a.name))) extras.set(foldArtist(a.name), a);
-        const topArtists = rep.topArtists.map((a) => { const old = extras.get(foldArtist(a.name)); return old ? { ...old, name: a.name, plays: a.plays } : a; });
-        result.wrapped = { ...w, topArtists, topGenres: rep.topGenres, newArtists: rep.newArtists, genrePlays: rep.genrePlays,
-          overlaid: ["topArtists", "topGenres", "newArtists", "genrePlays"] };
-      }
-    }
     return json(res, result);
   }
 
@@ -2202,7 +2229,7 @@ async function handler(req, res) {
 
   // GET /api/snapshots → list all snapshot keys
   if (path === "/api/snapshots" && method === "GET") {
-    let list = [...snapshots.values()];
+    let list = snapshotList();
     if (!PUBLIC_STATS && REQUIRE_LOGIN) { // only the signed-in user's own snapshots (none when signed out)
       const me = sessionUser(req);
       list = me ? list.filter((snap) => snap.user === me) : [];

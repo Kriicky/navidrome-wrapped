@@ -23,17 +23,20 @@ A Spotify-Wrapped-style **year in review** and **live listening stats** companio
 
 ## How it works
 
-- **Plugin** (`plugin/`): a Go/WASM plugin using Navidrome's Scrobbler capability. Every play is captured (enriched with genre, album and a small cover thumbnail via the Subsonic API), kept in the plugin KV store and pushed to the companion service.
-- **Companion service** (`web/`): a plain `node:http` service with no runtime npm dependencies. It serves the dashboard, the story, the detail views and the stats JSON behind a Navidrome login. Navidrome plugins cannot serve HTTP, so the UI lives here.
+- **Plugin** (`plugin/`): a Go/WASM plugin using Navidrome's Scrobbler capability. Every play is captured (enriched with genre, album and a small cover thumbnail via the Subsonic API) and pushed to the companion service, which stores it. The plugin keeps no play history of its own: only a small retry outbox in its KV store for plays whose push failed, flushed once the service is back.
+- **Companion service** (`web/`): a plain `node:http` service with no runtime npm dependencies. It stores every play in `events.jsonl` (the single source of truth) and computes all statistics and Wrapped reports from it. It serves the dashboard, the story, the detail views and the stats JSON behind a Navidrome login. Navidrome plugins cannot serve HTTP, so the UI lives here.
 
 ```
 Navidrome (scrobble events)
    |  scrobbler exports (nd_scrobbler_*)
    v
-plugin.wasm  --> KVStore (play:<user>:<ts>:<trackId>, wrapped:<user>:<period>, ...)
-   |  POST /api/event (fire-and-forget, bearer TOKEN)
+plugin.wasm  --> push each play right away
+   |  POST /api/event (bearer TOKEN)
+   |  on failure: outbox in KVStore (outbox:<user>:<minute>:<trackId>),
+   |  flushed in batches via POST /api/events
    v
-web/server.mjs (port 8787)  -->  Dashboard  /
+web/server.mjs (port 8787)  -->  events.jsonl (all plays)
+                            -->  Dashboard  /
                             -->  Wrapped story  /wrapped/<username>
                             -->  Detail view   /#/artist|album|track|genre/<id>
                             -->  Stats JSON  /api/stats/<user>/<period>, ...
@@ -41,7 +44,7 @@ web/server.mjs (port 8787)  -->  Dashboard  /
 
 ## Requirements
 
-- **Navidrome 0.65 or newer with plugins enabled** (`ND_PLUGINS_ENABLED=true`, or `[Plugins] Enabled = true`). Backfill of existing history needs the `scrobbleRetriever` host service (0.64+); 0.65 is the tested version.
+- **Navidrome 0.65 or newer with plugins enabled** (`ND_PLUGINS_ENABLED=true`, or `[Plugins] Enabled = true`). 0.65 is the tested version.
 - Docker with Compose (recommended) or Node.js 22+ for the service.
 - To build the plugin: Go 1.25+ (`GOTOOLCHAIN=auto` fetches it) and Node 22+.
 
@@ -79,7 +82,7 @@ You can also use Settings, Plugins, Navidrome Wrapped in the web UI. Replace `<t
 
 > **Gotcha: replacing the `.ndp` disables the plugin.** Navidrome disables a plugin whose file hash changed. After every upgrade run `navidrome plugin enable navidrome-wrapped` and **restart Navidrome**.
 
-About 90 seconds after the plugin loads it imports each user's existing scrobble history, then rebuilds stats nightly (`statsCron`).
+The plugin pushes plays from the moment it is enabled; it does not import Navidrome's older scrobble history (it no longer asks for the `scrobbleRetriever` permission). About 90 seconds after the plugin loads, and then nightly (`statsCron`), it runs a maintenance task: it pushes the Navidrome user list, queues the cover-art backfill and flushes the outbox.
 
 ### 3. Plugin configuration
 
@@ -88,10 +91,10 @@ About 90 seconds after the plugin loads it imports each user's existing scrobble
 | `serviceUrl` | `http://127.0.0.1:8787` | Base URL of the companion service |
 | `serviceToken` | *(empty)* | Shared secret sent as `Authorization: Bearer <token>`; must equal the service `TOKEN` |
 | `allowedCIDRs` | `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` | Comma-separated CIDR ranges a literal-IP `serviceUrl` may point at. Can only **narrow** the manifest's ranges (see [requiredHosts](#requiredhosts-and-privateloopback-targets)) |
-| `pushEvents` | `true` | POST each play to `{serviceUrl}/api/event` |
-| `retainDays` | `730` | Prune plugin-side play records older than N days |
-| `statsCron` | `17 4 * * *` | Nightly stats and Wrapped rebuild |
-| `timeZone` | *(empty = UTC)* | IANA zone for years, months, days and hours (e.g. `Europe/Berlin`). Set the service `TZ` to the same value |
+| `pushEvents` | `true` | POST each play to `{serviceUrl}/api/event`. `false` = nothing is recorded anywhere |
+| `statsCron` | `17 4 * * *` | Nightly maintenance (user list, cover-art backfill, cleanup of legacy storage keys) |
+| `retainDays` | `730` | **Ignored since 0.2.0** (the service keeps the history). Kept in the schema so existing configurations stay valid |
+| `timeZone` | *(empty)* | **Ignored since 0.2.0.** The service computes every statistic in its own time zone: set the service `TZ` instead. Kept so existing configurations stay valid |
 
 ## Running the companion service
 
@@ -120,7 +123,7 @@ TOKEN=change-me NAVIDROME_URL=http://localhost:4533 node server.mjs   # listens 
 | `PUBLIC_STATS` | `1` | `1` = `/api/users`, `/api/users/<u>/periods`, `/api/snapshots` and the detail in `/api/health` are readable without signing in (usernames, per-user minutes and top artist). `0` = signed out sees only `{ok:true}` / an empty list / `401`; signed in sees the overview, and `/api/snapshots` only lists your own. The login form needs none of it (usernames are typed). No effect when `REQUIRE_LOGIN=0`. |
 | `PREVIEW_MAX_CONCURRENT` | `6` | Max simultaneous `/api/preview` streams per signed-in session (each is a Navidrome transcode). Over the cap: `429` + `Retry-After`. Slots free on finish, error or client disconnect. `0` = unlimited. |
 | `COVER_MAX_CONCURRENT` | `8` | Same for `/api/cover` (each is a Navidrome resize). `0` = unlimited. |
-| `TZ` | `UTC` | Process time zone (IANA name, e.g. `Europe/Berlin`). Years, months, weeks, days and hours in the dashboard follow it. Set the plugin's `timeZone` config to the same value. |
+| `TZ` | `UTC` | Process time zone (IANA name, e.g. `Europe/Berlin`). Years, months, weeks, days and hours in the dashboard follow it. The plugin's `timeZone` setting is ignored since 0.2.0. |
 | `ARTIST_WHOLE_MIN` | `3` | Minimum plays before an artist name containing a separator is treated as one artist rather than split. |
 | `DEBUG_EVENTS` | *(unset)* | Any value logs the first 300 bytes of each ingest body. Debugging only; never in production. |
 | `LOGIN_MAX_FAILS` | `5` | Failed logins allowed per client IP per window before `429`. |
@@ -140,7 +143,7 @@ TOKEN=change-me NAVIDROME_URL=http://localhost:4533 node server.mjs   # listens 
 - **Session routes:** `POST /api/login`, `POST /api/logout` (JSON body; a cross-origin `Origin` gets `403`) and
   `GET /api/session` (public; returns who you are).
 - Still public: the static pages, `GET /api/users` (the all-users overview: aggregate per-user totals + top artist,
-  no per-play detail), `GET /api/users/<user>/periods`, `GET /api/snapshots` (list of user/period/kind names, no stats), `/api/health`.
+  no per-play detail), `GET /api/users/<user>/periods`, `GET /api/snapshots` (list of user/period/kind names, no stats; one computed `wrapped` entry per year with plays, plus any legacy snapshots), `/api/health`.
   Keep the port on a trusted network (LAN/Tailscale) anyway: the overview exposes who listens how much.
 
 ### Signing in (Wrapped login)
@@ -191,7 +194,7 @@ the username; it never grants access. The old user picker is only shown when `RE
 - **Stats JSON:** http://127.0.0.1:8787/api/stats/&lt;user&gt;/&lt;period&gt; (requires your session cookie)
   (`period` = `all-time` | `YYYY` | `YYYY-MM` | `YYYY-Www`)
 
-The service persists ingested events/snapshots under `web/data/` so restarts
+The service persists ingested events under `web/data/` so restarts
 don't lose them. Seed realistic demo data with:
 
 ```bash
@@ -200,7 +203,7 @@ node scripts/seed-test-data.js     # pushes 4800 events + WrappedReports
 
 ### Users list endpoint
 
-On init and on every nightly rebuild the plugin POSTs the full Navidrome user list
+On init and on every nightly maintenance run the plugin POSTs the full Navidrome user list
 (`{"users":[{"username","name","isAdmin"}]}`) to `{serviceUrl}/api/users-list`, so users
 with no plays still appear in the dashboard overview. It uses the same token/headers as
 the other pushes; failures are logged and ignored.
@@ -211,10 +214,9 @@ container restart without waiting for the next plugin push. Entries are validate
 the live endpoint (non-empty string `username`, capped at `MAX_USERS`). A missing file starts
 empty; a corrupt file logs a warning and starts empty (never crashes).
 
-**Snapshots persist too:** pushed Wrapped/stats snapshots are written to `DATA_DIR/snapshots.json`
+**Legacy snapshots:** since 0.2.0 nothing pushes snapshots any more and every report is computed from `events.jsonl`. `POST /api/snapshot` stays for older plugin versions; snapshots they pushed are kept in `DATA_DIR/snapshots.json`
 (atomic temp file + rename, mode 0644, debounced ~0.5 s after the last push and flushed on
-SIGTERM/SIGINT) and reloaded on startup, so a restart or deploy no longer empties the dashboard until
-the nightly push. Entries are re-validated on load (same checks as `POST /api/snapshot`, each at most
+SIGTERM/SIGINT) and reloaded on startup. A stored snapshot is served only for a period in which the user has no plays; otherwise the computed report wins. Entries are re-validated on load (same checks as `POST /api/snapshot`, each at most
 `MAX_BODY_BYTES`, newest `MAX_SNAPSHOTS` kept; bad entries are dropped with a warning, a corrupt file
 starts empty).
 
@@ -241,7 +243,7 @@ artist under a canonical name (`artistCreditsFor` in `web/server.mjs`):
   records, and none of its parts is a solo artist elsewhere ("Tyler, The Creator", "Earth, Wind & Fire"). `feat.` credits always split.
 - `#/artist/<name>` resolves any spelling and finds the artist at any credit position.
 - Stored records are untouched; the map is rebuilt per user whenever the records change.
-- Not covered: plugin snapshots (`/api/stats`, the year Wrapped when a snapshot exists) still carry the plugin's raw names.
+- `/api/stats` reports are computed from the records, so they use the same canonical names. A legacy pushed snapshot (served only for a period without plays) still carries the plugin's raw names.
 
 ## Backdrop
 
@@ -281,17 +283,14 @@ and nothing else (see docs/security-audit.md).
   development-only opt-out).
 - **Host allowlist:** the plugin only pushes to `127.0.0.1`, `localhost`, `wrapped.local` or a literal IP inside the
   `allowedCIDRs` setting (default: the RFC 1918 private ranges; the manifest's `requiredHosts` is the upper bound), over http/https. Any other `serviceUrl` is logged
-  as a warning and the push is skipped; play records are still written to KVStore.
+  as a warning and nothing is pushed or recorded.
 - **Headers:** every push sends `Content-Type: application/json` (the service rejects other
   types, which blocks cross-site "simple" POSTs) plus the bearer token when configured.
-- **KV keys:** user names and track ids are percent-escaped (`:` -> `%3A`, `%` -> `%25`) in
-  `play:<user>:<minute>:<track>` keys, so one user's prefix can never match another's.
-  Keys written before this change with an unescaped `:` in the user name are not read back
-  and are skipped (never deleted) by prune.
-- **Failure handling:** push is attempted before the KV write, so a full store does not
-  stop the service receiving events. A failed push returns `scrobbler(retry_later)` so
-  Navidrome retries. A nightly rebuild continues past a failing user and reports the errors
-  at the end. If KVStore usage exceeds 80% of 16 MB, the scheduler prunes early.
+- **KV keys:** the only keys the plugin writes are `outbox:<user>:<minute>:<trackId>`; user names and track ids are
+  percent-escaped (`:` -> `%3A`, `%` -> `%25`), so one user's prefix can never match another's.
+- **Failure handling:** every play is pushed to the service first. If the push fails, the play (without its cover
+  thumbnail) is queued in the outbox and Navidrome is told the scrobble succeeded, because the plugin now owns the
+  retry. Only a failing outbox write returns `scrobbler(retry_later)`. See "Outbox" below.
 
 ## Throwaway dev instance
 
@@ -319,13 +318,16 @@ and **restart Navidrome**. Manifest permissions are unchanged: album metadata an
 `subsonicapi` permission (the `artwork` permission is not used for this), so no re-approval is needed.
 The service works without the plugin update; new plays just lack album ids, track totals and real covers.
 
-**History push (this version):** deploy the service first (it adds `POST /api/events`), then the plugin. The
-`.ndp` hash changes, so Navidrome disables the plugin: re-enable it and restart Navidrome. Manifest permissions
-are unchanged. About 90 s after the plugin loads, a one-time "bootstrap" rebuild runs for each user that has never
-completed a rebuild (a `meta:<user>:rebuiltAt` key in the plugin's KVStore marks completion), so an upgrade pushes
-history once and a plain restart afterwards only reads that key per user. If the service was down or old, the
-rebuild fails or skips and the bootstrap tries again on the next restart; the nightly cron retries regardless.
-To re-push everything (e.g. after wiping `events.jsonl`), delete the plugin KV key `meta:<user>:pushedThrough`.
+**0.2.0 (push-only plugin):** deploy the service first, then the plugin. The service needs the new `POST /api/events`
+replay rule and the computed `/api/stats` (both in this version). The `.ndp` hash changes, so Navidrome disables the
+plugin: re-enable it and restart Navidrome. The manifest no longer asks for the `scrobbleRetriever` permission and the
+KVStore `maxSize` drops from 16MB to 4MB. The `retainDays` and
+`timeZone` settings stay valid but are ignored; set `TZ` on the service instead.
+
+Migration is automatic: the plugin sends any leftover `play:*` rows from older versions through the outbox and deletes
+them once the service acknowledges them, and the first maintenance run (about 90 s after load) deletes the unused
+`wrapped:`, `stats:` and `meta:` keys. Plays the service already holds are deduplicated, so nothing is counted twice. Old
+`snapshots.json` entries are harmless and can be deleted. To shrink a bloated `kvstore.db`, stop Navidrome and `VACUUM` it.
 
 ## Development
 
@@ -344,7 +346,7 @@ cd plugin && go test ./...
 ## Tests
 
 ```bash
-# Go (Layer 1: pure Go, no wasm — stats, scrobble rule, backfill, capture, push):
+# Go (Layer 1: pure Go, no wasm — scrobble rule, capture, outbox, push):
 # Requires Go >= 1.25 (GOTOOLCHAIN=auto downloads it).
 cd plugin && GOTOOLCHAIN=auto go test ./...        # all packages pass
 
@@ -358,9 +360,6 @@ cd web && npm test                # node:test, covers server.mjs, login/session/
 
 # plus: web/test/hardening.test.mjs covers body limits, __proto__,
 # NUL keys, disk reload, non-string username rejection.
-
-# Golden test: the Go stats layer reproduces the JS-generated
-# testdata/expected-wrapped-2026.json exactly.
 ```
 
 ## File layout
@@ -374,14 +373,14 @@ navidrome-wrapped/
 ├── plugin/
 │   ├── main.go              # scrobbler exports + lifecycle/scheduler wiring
 │   ├── manifest.json        # plugin manifest (permissions, config schema)
-│   └── internal/            # scrobble rule, capture, push, stats, backfill
+│   └── internal/            # scrobble rule, capture, outbox, push
 ├── web/
 │   ├── server.mjs           # companion service (node:http)
 │   ├── blend.mjs, calendar.mjs
 │   ├── public/              # dashboard, story, detail view, styles
 │   └── test/                # node:test suite (+ screenshot scripts)
 ├── scripts/                 # build.sh, pack.js, dev-navidrome.sh, seed-test-data.js
-├── testdata/                # golden fixtures for the Go stats tests
+├── testdata/                # demo scrobble fixtures (written by scripts/seed-test-data.js)
 └── dist/                    # build output (git-ignored)
 ```
 
@@ -536,11 +535,10 @@ and fall back (album name grouping, no track totals, placeholder art). Ids that 
 **Limit:** only the newest `MAX_EVENTS_PER_USER` (default **50000**) records per user are kept. Older plays
 are pruned, so detail for an artist you have not played in a long time can undercount.
 
-**"All time" headline numbers:** no snapshot exists for `all` (the plugin writes year, month and week snapshots), so
-the dashboard asks `GET /api/summary/<user>/all`. The service computes that report on demand from the stored records
-with the plugin's rules (counted plays only, minutes from `playedMs` else track duration, longest/current streak in UTC
-calendar days, first play, histograms, monthly minutes, top lists, new artists). Any other valid period can be
-computed the same way; the dashboard uses it for a period that has no snapshot. Same session gate as `/api/stats`.
+**Computed statistics:** the service computes every report on demand from the stored records (`GET /api/stats/<user>/<period>` and
+`GET /api/summary/<user>/<period>` return the same numbers; `all` has no snapshot, the dashboard asks `/api/summary/<user>/all`),
+with the plugin's counting rules (counted plays only, minutes from `playedMs` else track duration, longest/current streak in UTC
+calendar days, first play, histograms, monthly minutes, top lists, new artists). Any valid year, month or week with plays works the same way. Same session gate as `/api/stats`.
 Because records are capped at `MAX_EVENTS_PER_USER`, "all time" means "all plays still held": the page shows a
 subtle "Since <first record date>" line, noting when older plays were pruned (`recordsCapped` in the JSON).
 
@@ -555,7 +553,7 @@ Each pushed play record (`POST /api/event`) now also carries, when resolvable:
 | `albumYear` | release year (`getSong`, falling back to `getAlbum`) |
 | `artworkThumb` | base64 album-cover thumbnail, requested at 64px via `getCoverArt&size=64` (dropped if >16 KB or not an image) |
 
-All four are `omitempty`: records captured before this change, backfilled records, and
+All four are `omitempty`: records captured before this change and
 tracks where resolution fails simply lack them, and the service falls back gracefully.
 `albumTrackCount`/`artworkThumb` are cached per album in the plugin cache (7 days), so an
 album costs one `getAlbum` + one `getCoverArt` call, not one per scrobble.
@@ -564,35 +562,39 @@ image bytes), so **no manifest permission change** was needed.
 
 A plugin rebuild is required to get these fields (see "Development" and "Deploy / upgrade").
 
-## How history gets into the service
+## How plays get into the service
 
-The service's per-play records (`events.jsonl`) feed the detail views, the extras, month/week periods, artist rank
-and `/api/summary`. Two paths fill them:
+The service's per-play records (`events.jsonl`) are the single source of truth: they feed the detail views, the extras,
+all periods, artist rank, `/api/stats` and `/api/summary`. Two paths fill them:
 
-1. **Live:** every scrobble / playback report is pushed with `POST /api/event`.
-2. **History:** during each rebuild the plugin pushes the plays the service has not acknowledged yet through
-   `POST /api/events` (batch). It keeps a per-user watermark in its KVStore (`meta:<user>:pushedThrough`, the highest
-   `playedAt` acknowledged), sends records oldest first in batches of at most 500 events / 600 KB, and moves the
-   watermark only after a 2xx. At most 20 batches (10,000 records) go out per user per run; if more remain, a
-   follow-up `history` task runs 30 s later, and the next rebuild would continue anyway. A `404` (service without
-   `/api/events`) is logged once per run and skipped, not treated as a failure.
+1. **Live:** every scrobble / playback report is pushed with `POST /api/event` as it happens.
+2. **Outbox replay:** if that push fails (service down, wrong token, network), the plugin stores the play in its
+   KVStore under `outbox:<user>:<minute>:<trackId>` (the cover thumbnail is dropped) and tells Navidrome the scrobble
+   succeeded. A flush task sends the queue through `POST /api/events` (batch).
+
+**Outbox details** (`plugin/internal/outbox`): a play report replaces a scrobble of the same user, track and minute. At most
+1000 entries of 4 KB each are kept; when the queue is full the oldest entry is dropped with a logged warning. A flush runs
+30 s after a play was queued, 20 s after the plugin loads and on a `*/5 * * * *` cron. It sends batches of 100, deletes
+entries only after a 2xx response, stops at the first failure and works within a 15 s budget. The flush also drains
+`play:*` rows written by plugin versions before 0.2.0. Only a failing outbox write makes the plugin return
+`scrobbler(retry_later)`. Watch the Navidrome log for `outbox:` warnings (service unreachable or token wrong).
 
 `POST /api/events` body: `{"events":[{username, trackId, playedAt, …}, …]}`, at most `MAX_BATCH_EVENTS` entries and
 no `artworkThumb`. Each entry goes through the same validation as `/api/event`; an entry that fails it (or has no
 numeric `playedAt`, or would exceed `MAX_USERS`) is counted in `rejected` and the rest are stored. Response:
 `{"ok":true,"accepted":N,"duplicates":N,"rejected":N}`. The batch is idempotent: identity is (username, trackId,
-minute of `playedAt`), the same rule `/api/event` uses, so a live scrobble and a backfilled copy of one play count
-once and replaying a batch changes nothing. A batch never overwrites an existing record (the richer live one stays).
+minute of `playedAt`), the same rule `/api/event` uses, so replaying a batch changes nothing. A batch never overwrites an
+existing record, with one exception: a `report` replaces a stored non-report record (a scrobble) of the same user, track
+and minute, because an outbox replay can deliver the report after the scrobble half of the play already got through.
 The index is rebuilt from `events.jsonl` at startup. Records are kept in `playedAt` order, so pruning at the cap
-drops the oldest plays even when old history arrives after newer live plays. The batch is appended to disk in one
-write before the `200` is sent.
+drops the oldest plays. The batch is appended to disk in one write before the `200` is sent.
 
-Snapshots: each rebuild pushes a Wrapped snapshot for the current year and for every year that has records, plus
-the all-time stats. A first rebuild runs 90 s after the plugin loads (see Deploy), so a fresh install does not wait
-for the 04:17 cron.
+The nightly maintenance task (`statsCron`, and 90 s after the plugin loads) pushes the Navidrome user list, queues the
+per-user cover-art backfill, schedules a flush and deletes the legacy KV prefixes `wrapped:`, `stats:` and `meta:`.
+Task names used by older versions (`rebuild`, `bootstrap`, `history`, `prune`) are still accepted and ignored.
 
-The plugin's own KVStore (16 MB) holds roughly 35-40k records and its `retainDays` (730) prunes older ones, so history
-older than that exists only if the service already had it; the service never deletes on the plugin's behalf.
+The plugin does not import Navidrome's existing scrobble history, so a fresh install starts counting from the moment it
+is enabled. Plays recorded before that are only present if an older plugin version already pushed them.
 
 ## Known limits
 
@@ -604,25 +606,16 @@ older than that exists only if the service already had it; the service never del
   placeholder cover until the track is played again. Existing records are not rewritten.
 - **No inbound HTTP routes from the plugin.** Navidrome plugins can't serve
   requests (security model), so the UI lives in the companion service. Run both.
-- **`scrobbleRetriever` backfill needs Navidrome ≥ 0.64.** On older versions the
-  backfill is a no-op; live capture still works from the moment the plugin is
-  enabled.
-- **History backfill is resumable and marker-based.** Per user, `meta:<user>:backfill`
-  (`{done, cursor, from, through}`) records progress through the scrobbles table (oldest first, within
-  `retainDays`). Each run is time-bounded (~15 s), saves the cursor after every page and schedules a
-  follow-up `rebuild`; snapshots and the history push wait until the import is done, and `meta:<user>:rebuiltAt`
-  is only written after that. Live records never block it and are never overwritten (same minute-bucket
-  key rule); lowering `pushedThrough` makes the push re-send backfilled older plays (the service dedupes).
-  If the 16MB store would overflow (about 450 B per record, ceiling 60%), the oldest scrobbles are skipped
-  with a log warning. Pre-scrobble plays (annotation `play_count` only) are not imported.
-- **KVStore is capped at 16MB** (manifest `maxSize`). With `retainDays: 730`
-  (~2 years) and heavy listening this can fill up; the scheduler prunes old
-  records, but very large libraries may need a shorter retention.
+- **No history import.** The plugin only records plays from the moment it is enabled (0.2.0 removed the
+  `scrobbleRetriever` backfill and the permission with it).
+- **The KVStore is only an outbox.** It is capped at 4MB (manifest `maxSize`) and holds at most 1000 queued plays
+  (about 4 KB each at most), so even a long service outage cannot fill it; beyond that the oldest queued plays are dropped
+  with a warning.
 - **Genre comes from the library** (Subsonic `getSong`). Tracks without a genre
   tag contribute an empty genre (omitted from top-genre stats).
-- **The plugin pushes fire-and-forget.** If the companion service is down, the
-  event is still in KVStore; Navidrome's buffered scrobbler retries the push
-  with backoff (5s → 4min) when `pushEvents` is on.
+- **Service downtime is covered by the outbox.** If the companion service is down, plays wait in the plugin's outbox
+  and are sent in batches once it is back (see "How plays get into the service"). `pushEvents=false` disables recording
+  entirely.
 
 - **Scrobble-sourced plays have no listened duration.** A `scrobble` event carries
   no `playedMs` (Navidrome only tells us the play counted, not how long it ran).
@@ -660,11 +653,11 @@ Two knobs on top of that:
 - **Widen it** (service on a public IP, a CGNAT/VPN range such as `100.64.0.0/10`, or another hostname that resolves
   to a private address): edit `plugin/manifest.json` -> `permissions.http.requiredHosts`, add the same range to
   `AllowedHosts` / `DefaultAllowedCIDRs` in `plugin/internal/push/push.go` if you also want it accepted by default,
-  and rebuild. If the plugin and manifest disagree the pushes are silently discarded with a generic *"unrecoverable"* error.
+  and rebuild. If the plugin and manifest disagree the pushes fail (Navidrome reports a generic *"unrecoverable"* error); the plugin then keeps the plays in its outbox, so nothing is lost while you fix the setting.
 
 The plugin mirrors the list defensively (`push.AllowedHosts` + `push.SetAllowedCIDRs` in `plugin/internal/push/push.go`):
 a `serviceUrl` whose host is not loopback, allowlisted or CIDR-covered is refused with a logged warning
-(the KV write still happens).
+(nothing is pushed or recorded).
 
 ### Story transitions and the needle drop
 `web/public/story-transitions.js` + `.css`: slides change with a flat sleeve-pull wipe (old-colour panel slides away, outgoing content drifts out, incoming content staggers in from the travel direction; back navigation mirrors; reduced motion = crossfade). "Drop the needle" swings an SVG tonearm onto the cover disc, spins it up, then wipes into the first slide (~1.5s, second tap skips). Audio still starts inside the tap. Frames: `node test/shoot-story-fx.mjs`.

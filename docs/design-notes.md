@@ -2,6 +2,8 @@
 
 Architecture and design decisions for Navidrome Wrapped (historical planning notes, lightly edited for the public release).
 
+> **Superseded in 0.2.0.** These notes describe the original design, where the plugin kept every play in its KVStore, computed Wrapped/stats JSON itself and imported history through `scrobbleRetriever`. Since 0.2.0 the plugin is push-only: the companion service stores every play (`events.jsonl`) and computes all statistics, and the KVStore holds only a small retry outbox. The sections on KVStore keys, plugin-side aggregation, backfill and pruning below no longer apply. See the README and the CHANGELOG.
+
 ## 0. Product definition
 
 **navidrome-wrapped** gives a Navidrome user Spotify-Wrapped-style year-in-review reports plus live stats, powered by Navidrome's own scrobble history (`scrobbles` table, ≥v0.59.0) and per-play events.

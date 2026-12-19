@@ -78,7 +78,7 @@ test("new artists: a day-one library backfill is not 'discovered'; case-only spe
 test("periods: the legacy 'all-time' snapshot key is not a period of its own", async () => {
   const p = await get("/api/users/ivy/periods");
   assert.ok(!p.periods.includes("all-time"));
-  assert.deepEqual(p.periods, [], "no other snapshot exists, so the list is empty (the UI adds the synthetic All time)");
+  assert.deepEqual(p.periods, ["2026"], "only the year with plays is listed (the UI adds the synthetic All time)");
 });
 
 test("fmtDuration: days once past 24h so a stat card never wraps; short values unchanged", () => {

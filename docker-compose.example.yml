@@ -13,7 +13,7 @@ services:
       TOKEN: ${WRAPPED_TOKEN:?set WRAPPED_TOKEN}          # shared secret; the plugin's serviceToken must match
       NAVIDROME_URL: http://navidrome:4533                # how THIS container reaches Navidrome (login checks)
       # SESSION_SECRET: change-me-to-a-long-random-string  # optional: keeps sessions across restarts
-      # TZ: Europe/Berlin                                  # set the same value as the plugin's timeZone
+      # TZ: Europe/Berlin                                  # the service computes all statistics in this zone
       # PUBLIC_STATS: "0"                                  # hide usernames/totals from signed-out visitors
       # TRUST_PROXY: "1"                                   # only behind your own HTTPS reverse proxy
     volumes:

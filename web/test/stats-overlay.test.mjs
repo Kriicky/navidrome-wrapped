@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kriicky
-/** stats-overlay.test.mjs — /api/stats overlays canonical topArtists/newArtists from records onto plugin snapshots. */
+/** stats-overlay.test.mjs — /api/stats is computed from the records (canonical artists/genres); a legacy pushed snapshot only serves periods without records. */
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { fakeNavidrome, startService, postJson } from "./helpers.mjs";
@@ -28,18 +28,16 @@ before(async () => {
 after(() => { svc?.stop(); nd?.close(); });
 const stats = (p) => fetch(`${base}/api/stats/alice/${p}`, { headers: { cookie: ck } }).then((r) => r.json());
 
-test("topArtists in the snapshot are replaced by merged canonical credits; extras kept by canonical key", async () => {
+test("the report is computed from the records: merged canonical credits, a stale legacy snapshot is ignored", async () => {
   const w = (await stats("2026")).wrapped;
   assert.deepEqual(w.topArtists.map((a) => [a.name, a.plays]), [["Lil Uzi Vert", 4], ["Pharrell", 2]]);
-  assert.equal(w.topArtists[0].artworkUrl, "/art/uzi");
-  assert.equal(w.topArtists[0].mbid, "m1");
-  assert.equal(w.topArtists[1].artworkUrl, undefined);
-  assert.ok(w.overlaid.includes("topArtists"));
-  assert.equal(w.totalPlays, 99); // other snapshot fields untouched
+  assert.equal(w.totalPlays, 5, "the snapshot's 99 plays are not served: events.jsonl is the single source of truth");
+  assert.equal(w.computed, true);
   assert.ok(w.newArtists.every((a) => a.name !== "LIL UZI VERT"));
+  assert.deepEqual(w, { ...(await (await fetch(`${base}/api/summary/alice/2026`, { headers: { cookie: ck } })).json()), generatedAt: w.generatedAt }, "same report as /api/summary");
 });
 
-test("no records for the period: snapshot served as-is", async () => {
+test("no records for the period: the legacy snapshot is served as-is", async () => {
   const w = (await stats("2019")).wrapped;
   assert.deepEqual(w.topArtists, [{ name: "RAW NAME", plays: 5 }]);
   assert.equal(w.overlaid, undefined);

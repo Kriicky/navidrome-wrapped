@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kriicky
 
 // Package push wraps the plugin's outbound HTTP calls to the companion
-// Wrapped service (fire-and-forget play events + rebuilt stats snapshots).
+// Wrapped service (play events, batched replays from the outbox, the user list, artwork).
 package push
 
 import (
@@ -55,14 +55,6 @@ func quoteJSON(s string) string {
 		return `""`
 	}
 	return string(b)
-}
-
-// Snapshot POSTs a rebuilt WrappedReport/StatsSummary JSON to
-// {serviceURL}/api/snapshot. Body: {"user":…,"period":…,"kind":…,"json":{…}}.
-func Snapshot(serviceURL, token, user, period, kind string, jsonBody string) error {
-	payload := `{"user":` + quoteJSON(user) + `,"period":` + quoteJSON(period) +
-		`,"kind":` + quoteJSON(kind) + `,"json":` + jsonBody + `}`
-	return post(serviceURL+"/api/snapshot", token, payload)
 }
 
 // UserInfo is one entry of the user list pushed to the service.
@@ -265,4 +257,35 @@ func Artwork(serviceURL, token string, items []ArtItem) error {
 		return err
 	}
 	return post(serviceURL+"/api/artwork", token, string(body))
+}
+
+// MaxBatchEvents mirrors the service's MAX_BATCH_EVENTS default (500).
+const MaxBatchEvents = 500
+
+// BatchResult is the service's answer to one POST /api/events batch.
+type BatchResult struct {
+	Accepted   int `json:"accepted"`
+	Duplicates int `json:"duplicates"`
+	Rejected   int `json:"rejected"`
+}
+
+// Events POSTs payloads (each one EventPayload output, no artworkThumb) as one batch to
+// {serviceURL}/api/events. The service dedupes per (user, track, minute), so re-sending is safe.
+func Events(serviceURL, token string, payloads []string) (BatchResult, error) {
+	body := make([]byte, 0, 64+len(payloads)*512)
+	body = append(body, `{"events":[`...)
+	for i, p := range payloads {
+		if i > 0 {
+			body = append(body, ',')
+		}
+		body = append(body, p...)
+	}
+	body = append(body, `]}`...)
+	resp, err := postBody(serviceURL+"/api/events", token, string(body))
+	if err != nil {
+		return BatchResult{}, err
+	}
+	var r BatchResult
+	_ = json.Unmarshal(resp, &r) // a 2xx with an unparsable body still counts as acknowledged
+	return r, nil
 }

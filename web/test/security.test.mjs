@@ -132,7 +132,8 @@ test("user cap and snapshot cap (oldest dropped)", async () => {
       assert.equal((await post(s.base, "/api/snapshot", { user: "a", period: p, kind: "wrapped", json: { x: 1 } })).status, 200);
     }
     const list = await (await fetch(s.base + "/api/snapshots")).json();
-    assert.deepEqual(list.map((x) => x.period).sort(), ["2022", "2023"]);
+    // the stored snapshots are capped (oldest dropped); the computed 1970 entry comes from the records
+    assert.deepEqual(list.map((x) => x.period).filter((p) => p !== "1970").sort(), ["2022", "2023"]);
   } finally { s.stop(); }
 });
 

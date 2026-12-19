@@ -15,7 +15,7 @@ type ArtistRef struct {
 	MBID string `json:"mbid,omitempty"`
 }
 
-// PlayRecord is one counted play, stored under KVStore key play:<user>:<ts/60>:<trackId>.
+// PlayRecord is one play as pushed to the service (parked in the outbox only while the service is unreachable).
 // Shape is the cross-agent contract — the plugin and the service validate
 // against plugin/schema.json which mirrors this struct.
 type PlayRecord struct {
@@ -44,19 +44,6 @@ type PlayRecord struct {
 	AlbumYear       int    `json:"albumYear,omitempty"`
 	// ArtworkThumb is a base64 (std) JPEG/PNG album-cover thumbnail, ≤64×64.
 	ArtworkThumb string `json:"artworkThumb,omitempty"`
-}
-
-// StatsSummary is the live-stats payload shape (hour-of-day, day-of-week, streaks…).
-// Full contract in schema.json.
-type StatsSummary struct {
-	User              string `json:"user"`
-	Period            string `json:"period"`
-	GeneratedAt       int64  `json:"generatedAt"`
-	TotalPlays        int    `json:"totalPlays"`
-	TotalListeningMs  int64  `json:"totalListeningMs"`
-	HourHistogram     []int  `json:"hourHistogram"`
-	WeekdayHistogram  []int  `json:"weekdayHistogram"`
-	LongestStreakDays int    `json:"longestStreakDays"`
 }
 
 // PlayBucketSec is the key time-bucket width. Scrobble and playback-report
@@ -128,12 +115,6 @@ func KeyTimeSeconds(seg int64) int64 {
 
 // SessionKey builds the KVStore/Cache key for now-playing/session state.
 func SessionKey(user, playerID string) string { return "session:" + user + ":" + playerID }
-
-// WrappedKey builds the KVStore key for a precomputed Wrapped report.
-func WrappedKey(user, period string) string { return "wrapped:" + user + ":" + period }
-
-// StatsKey builds the KVStore key for a precomputed stats summary.
-func StatsKey(user, period string) string { return "stats:" + user + ":" + period }
 
 // MarshalPlay serializes a PlayRecord to JSON for KVStore storage or HTTP push.
 func MarshalPlay(r PlayRecord) (string, error) {
