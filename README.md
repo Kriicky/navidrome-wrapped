@@ -335,7 +335,7 @@ them once the service acknowledges them, and the first maintenance run (about 90
 # build wasm + pack .ndp (dist/plugin.wasm, dist/navidrome-wrapped.ndp)
 scripts/build.sh                  # add --tests to run the Go + web suites first
 # or by hand (Go >= 1.25):
-cd plugin && GOOS=wasip1 GOARCH=wasm go build -buildvcs=false -buildmode=c-shared -o ../dist/plugin.wasm .
+cd plugin && GOOS=wasip1 GOARCH=wasm go build -trimpath -buildvcs=false -buildmode=c-shared -o ../dist/plugin.wasm .
 cd .. && node scripts/pack.js     # zips manifest.json + plugin.wasm
 
 # tests

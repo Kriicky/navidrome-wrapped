@@ -153,7 +153,7 @@ async function main() {
   }
   if (!(await fileExists(wasmPath))) {
     console.error(`pack.js: plugin.wasm not found. Build with:
-  cd ${ROOT}/plugin && GOOS=wasip1 GOARCH=wasm GOTOOLCHAIN=auto go build -o ../dist/plugin.wasm .`);
+  cd ${ROOT}/plugin && GOOS=wasip1 GOARCH=wasm GOTOOLCHAIN=auto go build -trimpath -buildvcs=false -buildmode=c-shared -o ../dist/plugin.wasm .`);
     process.exit(1);
   }
 

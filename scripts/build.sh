@@ -31,7 +31,7 @@ fi
 # Navidrome's extism go-sdk auto-calls at instantiation. A plain _start-only
 # module panics runtime.notInitialized on the first capability export.
 log "wasip1 wasm build (-buildmode=c-shared)"
-(cd "$ROOT/plugin" && GOOS=wasip1 GOARCH=wasm go build -buildvcs=false -buildmode=c-shared -o "$ROOT/dist/plugin.wasm" .)
+(cd "$ROOT/plugin" && GOOS=wasip1 GOARCH=wasm go build -trimpath -buildvcs=false -buildmode=c-shared -o "$ROOT/dist/plugin.wasm" .)
 
 # ── 3. Package .ndp (zip of manifest.json + plugin.wasm) ──────────────────────
 log "packaging .ndp"
